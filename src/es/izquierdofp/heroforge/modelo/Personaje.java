@@ -44,7 +44,7 @@ public class Personaje {
         this.nombre = nombre;
     }
 
-    public int getClase_id() {
+    public int getClaseId() {
         return clase_id;
     }
 
