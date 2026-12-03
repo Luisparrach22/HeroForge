@@ -13,17 +13,14 @@ import java.util.List;
 public class ClaseDAO {
 
     private static Clase mapear(ResultSet rs) throws SQLException {
-        Clase x = new Clase();
-        x.setId(rs.getInt("id"));
-        x.setNombre(rs.getString("nombre"));
-        return x;
+        return new Clase(rs.getInt("id"), rs.getString("nombre"));
     }
 
     public List<Clase> listar() {
         List<Clase> lista = new ArrayList<>();
         try (Connection con = DatabaseManager.getConnection();
              Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM clase ORDER BY nombre")) {
+             ResultSet rs = st.executeQuery("SELECT * FROM clase ORDER BY id")) {
             while (rs.next()) {
                 lista.add(mapear(rs));
             }
@@ -38,7 +35,7 @@ public class ClaseDAO {
         String patron = "%" + (texto == null ? "" : texto.toLowerCase()) + "%";
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement ps = con.prepareStatement(
-                     "SELECT * FROM clase WHERE LOWER(nombre) LIKE ? ORDER BY nombre")) {
+                     "SELECT * FROM clase WHERE LOWER(nombre) LIKE ? ORDER BY id")) {
             ps.setString(1, patron);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

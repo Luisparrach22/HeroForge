@@ -10,14 +10,17 @@ package es.izquierdofp.heroforge.modelo;
  */
 public class Habilidad {
     private int id;
-    private int personaje_id;
+    private int personajeId;
     private String nombre;
     private int nivel;
     private String descripcion;
 
-    public Habilidad(int id, int personaje_id, String nombre, int nivel, String descripcion) {
+    public Habilidad() {
+    }
+
+    public Habilidad(int id, int personajeId, String nombre, int nivel, String descripcion) {
         this.id = id;
-        this.personaje_id = personaje_id;
+        this.personajeId = personajeId;
         this.nombre = nombre;
         this.nivel = nivel;
         this.descripcion = descripcion;
@@ -31,12 +34,12 @@ public class Habilidad {
         this.id = id;
     }
 
-    public int getPersonaje_id() {
-        return personaje_id;
+    public int getPersonajeId() {
+        return personajeId;
     }
 
-    public void setPersonaje_id(int personaje_id) {
-        this.personaje_id = personaje_id;
+    public void setPersonajeId(int personajeId) {
+        this.personajeId = personajeId;
     }
 
     public String getNombre() {
@@ -62,6 +65,4 @@ public class Habilidad {
     public void setDescripcion(String descripcion) {
         this.descripcion = descripcion;
     }
-    
-    
 }

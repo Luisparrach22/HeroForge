@@ -15,13 +15,12 @@ public class InventarioDAO {
     private static final double EPSILON = 1e-9;
 
     private static Inventario mapear(ResultSet rs) throws SQLException {
-        Inventario i = new Inventario();
-        i.setId(rs.getInt("id"));
-        i.setPersonajeId(rs.getInt("personaje_id"));
-        i.setObjetoId(rs.getInt("objeto_id"));
-        i.setCantidad(rs.getInt("cantidad"));
-        i.setEquipado(rs.getInt("equipado") == 1);
-        return i;
+        return new Inventario(
+                rs.getInt("id"),
+                rs.getInt("personaje_id"),
+                rs.getInt("objeto_id"),
+                rs.getInt("cantidad"),
+                rs.getInt("equipado") == 1);
     }
 
     private List<Inventario> consultar(String sql, String... params) {
@@ -82,12 +81,21 @@ public class InventarioDAO {
         return null;
     }
 
-    /**
-     * Regla 1: peso total (peso x cantidad) <= fuerza x 5.
-     * Regla 2: como mucho un Arma y una Armadura equipadas.
-     * idExcluido es el registro que se está modificando (0 si es una inserción).
-     */
+    
     private boolean cumpleReglas(Connection con, Inventario x, int idExcluido) throws SQLException {
+        // Un personaje no puede tener el mismo objeto en dos filas: para llevar varios se usa cantidad.
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT COUNT(*) FROM inventario WHERE personaje_id = ? AND objeto_id = ? AND id <> ?")) {
+            ps.setInt(1, x.getPersonajeId());
+            ps.setInt(2, x.getObjetoId());
+            ps.setInt(3, idExcluido);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next() && rs.getInt(1) > 0) {
+                    return false;
+                }
+            }
+        }
+
         int fuerza;
         try (PreparedStatement ps = con.prepareStatement("SELECT fuerza FROM personaje WHERE id = ?")) {
             ps.setInt(1, x.getPersonajeId());

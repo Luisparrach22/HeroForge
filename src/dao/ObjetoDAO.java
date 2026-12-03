@@ -13,16 +13,15 @@ import java.util.List;
 public class ObjetoDAO {
 
     private static Objeto mapear(ResultSet rs) throws SQLException {
-        Objeto o = new Objeto();
-        o.setId(rs.getInt("id"));
-        o.setNombre(rs.getString("nombre"));
-        o.setTipo(rs.getString("tipo"));
-        o.setRarezaId(rs.getInt("rareza_id"));
-        o.setPeso(rs.getDouble("peso"));
-        o.setBonusFuerza(rs.getInt("bonus_fuerza"));
-        o.setBonusAgilidad(rs.getInt("bonus_agilidad"));
-        o.setBonusInteligencia(rs.getInt("bonus_inteligencia"));
-        return o;
+        return new Objeto(
+                rs.getInt("id"),
+                rs.getString("nombre"),
+                rs.getString("tipo"),
+                rs.getInt("rareza_id"),
+                rs.getDouble("peso"),
+                rs.getInt("bonus_fuerza"),
+                rs.getInt("bonus_agilidad"),
+                rs.getInt("bonus_inteligencia"));
     }
 
     public List<Objeto> listar() {
@@ -44,14 +43,12 @@ public class ObjetoDAO {
         String patron = "%" + (texto == null ? "" : texto.toLowerCase()) + "%";
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement ps = con.prepareStatement("""
-                     SELECT o.* FROM objeto o
-                     JOIN rareza r ON r.id = o.rareza_id
-                     WHERE LOWER(o.nombre) LIKE ? OR LOWER(o.tipo) LIKE ? OR LOWER(r.nombre) LIKE ?
-                     ORDER BY o.nombre
+                     SELECT * FROM objeto
+                     WHERE LOWER(nombre) LIKE ? OR LOWER(tipo) LIKE ?
+                     ORDER BY nombre
                      """)) {
             ps.setString(1, patron);
             ps.setString(2, patron);
-            ps.setString(3, patron);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapear(rs));

@@ -9,24 +9,27 @@ package es.izquierdofp.heroforge.modelo;
  * @author 2DAM
  */
 public class Objeto {
-    public int  id;
-    public String nombre;
-    public String tipo;
-    public int rareza_id;
-    public int peso;
-    public int bonus_fuerza;
-    public int bonus_agilidad;
-    public int bonus_inteligencia;
+    private int id;
+    private String nombre;
+    private String tipo;
+    private int rarezaId;
+    private double peso;
+    private int bonusFuerza;
+    private int bonusAgilidad;
+    private int bonusInteligencia;
 
-    public Objeto(int id, String nombre, String tipo, int rareza_id, int peso, int bonus_fuerza, int bonus_agilidad, int bonus_inteligencia) {
+    public Objeto() {
+    }
+
+    public Objeto(int id, String nombre, String tipo, int rarezaId, double peso, int bonusFuerza, int bonusAgilidad, int bonusInteligencia) {
         this.id = id;
         this.nombre = nombre;
         this.tipo = tipo;
-        this.rareza_id = rareza_id;
+        this.rarezaId = rarezaId;
         this.peso = peso;
-        this.bonus_fuerza = bonus_fuerza;
-        this.bonus_agilidad = bonus_agilidad;
-        this.bonus_inteligencia = bonus_inteligencia;
+        this.bonusFuerza = bonusFuerza;
+        this.bonusAgilidad = bonusAgilidad;
+        this.bonusInteligencia = bonusInteligencia;
     }
 
     public int getId() {
@@ -53,47 +56,43 @@ public class Objeto {
         this.tipo = tipo;
     }
 
-    public int getRareza_id() {
-        return rareza_id;
+    public int getRarezaId() {
+        return rarezaId;
     }
 
-    public void setRareza_id(int rareza_id) {
-        this.rareza_id = rareza_id;
+    public void setRarezaId(int rarezaId) {
+        this.rarezaId = rarezaId;
     }
 
-    public int getPeso() {
+    public double getPeso() {
         return peso;
     }
 
-    public void setPeso(int peso) {
+    public void setPeso(double peso) {
         this.peso = peso;
     }
 
-    public int getBonus_fuerza() {
-        return bonus_fuerza;
+    public int getBonusFuerza() {
+        return bonusFuerza;
     }
 
-    public void setBonus_fuerza(int bonus_fuerza) {
-        this.bonus_fuerza = bonus_fuerza;
+    public void setBonusFuerza(int bonusFuerza) {
+        this.bonusFuerza = bonusFuerza;
     }
 
-    public int getBonus_agilidad() {
-        return bonus_agilidad;
+    public int getBonusAgilidad() {
+        return bonusAgilidad;
     }
 
-    public void setBonus_agilidad(int bonus_agilidad) {
-        this.bonus_agilidad = bonus_agilidad;
+    public void setBonusAgilidad(int bonusAgilidad) {
+        this.bonusAgilidad = bonusAgilidad;
     }
 
-    public int getBonus_inteligencia() {
-        return bonus_inteligencia;
+    public int getBonusInteligencia() {
+        return bonusInteligencia;
     }
 
-    public void setBonus_inteligencia(int bonus_inteligencia) {
-        this.bonus_inteligencia = bonus_inteligencia;
+    public void setBonusInteligencia(int bonusInteligencia) {
+        this.bonusInteligencia = bonusInteligencia;
     }
-    
-    
-    
-    
 }

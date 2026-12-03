@@ -13,10 +13,7 @@ import java.util.List;
 public class RarezaDAO {
 
     private static Rareza mapear(ResultSet rs) throws SQLException {
-        Rareza x = new Rareza();
-        x.setId(rs.getInt("id"));
-        x.setNombre(rs.getString("nombre"));
-        return x;
+        return new Rareza(rs.getInt("id"), rs.getString("nombre"));
     }
 
     public List<Rareza> listar() {

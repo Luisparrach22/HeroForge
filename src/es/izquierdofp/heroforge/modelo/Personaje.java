@@ -11,23 +11,31 @@ package es.izquierdofp.heroforge.modelo;
 public class Personaje {
     private int id;
     private String nombre;
-    private int clase_id;
+    private int claseId;
     private int nivel;
     private int fuerza;
     private int agilidad;
     private int inteligencia;
+    private String avatar;
 
-    public Personaje(int id, String nombre, int clase_id, int nivel, int fuerza, int agilidad, int inteligencia) {
+    public Personaje() {
+    }
+
+    public Personaje(int id, String nombre, int claseId, int nivel, int fuerza, int agilidad, int inteligencia, String avatar) {
         this.id = id;
         this.nombre = nombre;
-        this.clase_id = clase_id;
+        this.claseId = claseId;
         this.nivel = nivel;
         this.fuerza = fuerza;
         this.agilidad = agilidad;
         this.inteligencia = inteligencia;
+        this.avatar = avatar;
     }
 
-    
+    public Personaje(int id, String nombre, int claseId, int nivel, int fuerza, int agilidad, int inteligencia) {
+        this(id, nombre, claseId, nivel, fuerza, agilidad, inteligencia, null);
+    }
+
     public int getId() {
         return id;
     }
@@ -44,12 +52,12 @@ public class Personaje {
         this.nombre = nombre;
     }
 
-    public int getClase_id() {
-        return clase_id;
+    public int getClaseId() {
+        return claseId;
     }
 
-    public void setClase_id(int clase_id) {
-        this.clase_id = clase_id;
+    public void setClaseId(int claseId) {
+        this.claseId = claseId;
     }
 
     public int getNivel() {
@@ -83,6 +91,12 @@ public class Personaje {
     public void setInteligencia(int inteligencia) {
         this.inteligencia = inteligencia;
     }
-    
-    
+
+    public String getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(String avatar) {
+        this.avatar = avatar;
+    }
 }

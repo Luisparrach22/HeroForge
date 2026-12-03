@@ -13,16 +13,15 @@ import java.util.List;
 public class PersonajeDAO {
 
     private static Personaje mapear(ResultSet rs) throws SQLException {
-        Personaje p = new Personaje();
-        p.setId(rs.getInt("id"));
-        p.setNombre(rs.getString("nombre"));
-        p.setClaseId(rs.getInt("clase_id"));
-        p.setNivel(rs.getInt("nivel"));
-        p.setFuerza(rs.getInt("fuerza"));
-        p.setAgilidad(rs.getInt("agilidad"));
-        p.setInteligencia(rs.getInt("inteligencia"));
-        p.setAvatar(rs.getString("avatar"));
-        return p;
+        return new Personaje(
+                rs.getInt("id"),
+                rs.getString("nombre"),
+                rs.getInt("clase_id"),
+                rs.getInt("nivel"),
+                rs.getInt("fuerza"),
+                rs.getInt("agilidad"),
+                rs.getInt("inteligencia"),
+                rs.getString("avatar"));
     }
 
     public List<Personaje> listar() {
@@ -44,13 +43,11 @@ public class PersonajeDAO {
         String patron = "%" + (texto == null ? "" : texto.toLowerCase()) + "%";
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement ps = con.prepareStatement("""
-                     SELECT p.* FROM personaje p
-                     JOIN clase c ON c.id = p.clase_id
-                     WHERE LOWER(p.nombre) LIKE ? OR LOWER(c.nombre) LIKE ?
-                     ORDER BY p.nombre
+                     SELECT * FROM personaje
+                     WHERE LOWER(nombre) LIKE ?
+                     ORDER BY nombre
                      """)) {
             ps.setString(1, patron);
-            ps.setString(2, patron);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapear(rs));
@@ -104,22 +101,53 @@ public class PersonajeDAO {
         return -1;
     }
 
+    /**
+     * Al cambiar fuerza o nivel hay que seguir cumpliendo las reglas:
+     * Regla 1: peso total del inventario <= fuerza x 5.
+     * Regla 3: nº de habilidades <= nivel.
+     */
+    private boolean cumpleReglas(Connection con, Personaje p) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("""
+                SELECT COALESCE(SUM(o.peso * i.cantidad), 0)
+                FROM inventario i JOIN objeto o ON o.id = i.objeto_id
+                WHERE i.personaje_id = ?
+                """)) {
+            ps.setInt(1, p.getId());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next() && rs.getDouble(1) > p.getFuerza() * 5 + 1e-9) {
+                    return false;
+                }
+            }
+        }
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT COUNT(*) FROM habilidad WHERE personaje_id = ?")) {
+            ps.setInt(1, p.getId());
+            try (ResultSet rs = ps.executeQuery()) {
+                return !rs.next() || rs.getInt(1) <= p.getNivel();
+            }
+        }
+    }
+
     public boolean actualizar(Personaje p) {
-        try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("""
-                     UPDATE personaje SET nombre = ?, clase_id = ?, nivel = ?, fuerza = ?,
-                            agilidad = ?, inteligencia = ?, avatar = ?
-                     WHERE id = ?
-                     """)) {
-            ps.setString(1, p.getNombre());
-            ps.setInt(2, p.getClaseId());
-            ps.setInt(3, p.getNivel());
-            ps.setInt(4, p.getFuerza());
-            ps.setInt(5, p.getAgilidad());
-            ps.setInt(6, p.getInteligencia());
-            ps.setString(7, p.getAvatar());
-            ps.setInt(8, p.getId());
-            return ps.executeUpdate() > 0;
+        try (Connection con = DatabaseManager.getConnection()) {
+            if (!cumpleReglas(con, p)) {
+                return false;
+            }
+            try (PreparedStatement ps = con.prepareStatement("""
+                    UPDATE personaje SET nombre = ?, clase_id = ?, nivel = ?, fuerza = ?,
+                           agilidad = ?, inteligencia = ?, avatar = ?
+                    WHERE id = ?
+                    """)) {
+                ps.setString(1, p.getNombre());
+                ps.setInt(2, p.getClaseId());
+                ps.setInt(3, p.getNivel());
+                ps.setInt(4, p.getFuerza());
+                ps.setInt(5, p.getAgilidad());
+                ps.setInt(6, p.getInteligencia());
+                ps.setString(7, p.getAvatar());
+                ps.setInt(8, p.getId());
+                return ps.executeUpdate() > 0;
+            }
         } catch (SQLException e) {
             e.printStackTrace();
             return false;

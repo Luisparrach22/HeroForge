@@ -13,20 +13,19 @@ import java.util.List;
 public class HabilidadDAO {
 
     private static Habilidad mapear(ResultSet rs) throws SQLException {
-        Habilidad h = new Habilidad();
-        h.setId(rs.getInt("id"));
-        h.setPersonajeId(rs.getInt("personaje_id"));
-        h.setNombre(rs.getString("nombre"));
-        h.setNivel(rs.getInt("nivel"));
-        h.setDescripcion(rs.getString("descripcion"));
-        return h;
+        return new Habilidad(
+                rs.getInt("id"),
+                rs.getInt("personaje_id"),
+                rs.getString("nombre"),
+                rs.getInt("nivel"),
+                rs.getString("descripcion"));
     }
 
     public List<Habilidad> listar() {
         List<Habilidad> lista = new ArrayList<>();
         try (Connection con = DatabaseManager.getConnection();
              Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM habilidad ORDER BY nombre, personaje_id")) {
+             ResultSet rs = st.executeQuery("SELECT * FROM habilidad ORDER BY personaje_id, nombre")) {
             while (rs.next()) {
                 lista.add(mapear(rs));
             }
@@ -43,7 +42,7 @@ public class HabilidadDAO {
              PreparedStatement ps = con.prepareStatement("""
                      SELECT * FROM habilidad
                      WHERE LOWER(nombre) LIKE ? OR LOWER(COALESCE(descripcion, '')) LIKE ?
-                     ORDER BY nombre, personaje_id
+                     ORDER BY personaje_id, nombre
                      """)) {
             ps.setString(1, patron);
             ps.setString(2, patron);
@@ -90,10 +89,7 @@ public class HabilidadDAO {
         return null;
     }
 
-    /**
-     * Regla 3: un personaje no puede tener más habilidades que su nivel.
-     * idExcluido es la habilidad que se está modificando (0 si es una inserción).
-     */
+    
     private boolean cumpleRegla(Connection con, int personajeId, int idExcluido) throws SQLException {
         int nivel;
         try (PreparedStatement ps = con.prepareStatement("SELECT nivel FROM personaje WHERE id = ?")) {
