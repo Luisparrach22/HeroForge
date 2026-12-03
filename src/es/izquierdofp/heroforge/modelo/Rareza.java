@@ -12,6 +12,9 @@ public class Rareza {
     private int id;
     private String nombre;
 
+    public Rareza() {
+    }
+
     public Rareza(int id, String nombre) {
         this.id = id;
         this.nombre = nombre;
@@ -32,8 +35,4 @@ public class Rareza {
     public void setNombre(String nombre) {
         this.nombre = nombre;
     }
-    
-    
-    
-    
 }

@@ -8,29 +8,31 @@ package es.izquierdofp.heroforge.modelo;
  *
  * @author 2DAM
  */
-public final class Clase {
+public class Clase {
     private int id;
     private String nombre;
-    
-    public Clase(int id){
-        this.id=id;
-        String[] clases={"Guerrero", "Mago", "Pícaro", "Clérigo"};
-        this.nombre=clases[id];
+
+    public Clase() {
     }
-    
-    
-    public String getClase(){
-        return nombre;
+
+    public Clase(int id, String nombre) {
+        this.id = id;
+        this.nombre = nombre;
     }
-    
-    
-    public int getId(){
+
+    public int getId() {
         return id;
     }
-    
-    public void setId(int id){
-        this.id=id;
-        String[] clases={"Guerrero", "Mago", "Pícaro", "Clérigo"};
-        this.nombre=clases[id];
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
     }
 }
