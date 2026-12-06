@@ -1,4 +1,4 @@
-package dao;
+package es.izquierdofp.heroforge.dao;
 
 import es.izquierdofp.heroforge.datos.DatabaseManager;
 import es.izquierdofp.heroforge.modelo.Objeto;
@@ -100,6 +100,21 @@ public class ObjetoDAO {
             e.printStackTrace();
         }
         return -1;
+    }
+
+    public boolean existeNombre(String nombre, int idExcluido) {
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT COUNT(*) FROM objeto WHERE LOWER(nombre) = LOWER(?) AND id <> ?")) {
+            ps.setString(1, nombre);
+            ps.setInt(2, idExcluido);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
     }
 
     public boolean actualizar(Objeto o) {

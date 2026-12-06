@@ -1,4 +1,4 @@
-package dao;
+package es.izquierdofp.heroforge.dao;
 
 import es.izquierdofp.heroforge.datos.DatabaseManager;
 import es.izquierdofp.heroforge.modelo.Personaje;
@@ -106,7 +106,7 @@ public class PersonajeDAO {
      * Regla 1: peso total del inventario <= fuerza x 5.
      * Regla 3: nº de habilidades <= nivel.
      */
-    private boolean cumpleReglas(Connection con, Personaje p) throws SQLException {
+    private String motivoRechazo(Connection con, Personaje p) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement("""
                 SELECT COALESCE(SUM(o.peso * i.cantidad), 0)
                 FROM inventario i JOIN objeto o ON o.id = i.objeto_id
@@ -114,8 +114,10 @@ public class PersonajeDAO {
                 """)) {
             ps.setInt(1, p.getId());
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next() && rs.getDouble(1) > p.getFuerza() * 5 + 1e-9) {
-                    return false;
+                double peso = rs.next() ? rs.getDouble(1) : 0;
+                if (peso > p.getFuerza() * 5 + 1e-9) {
+                    return String.format("Su inventario pesa %.1f kg y con fuerza %d solo puede cargar %d kg.",
+                            peso, p.getFuerza(), p.getFuerza() * 5);
                 }
             }
         }
@@ -123,14 +125,46 @@ public class PersonajeDAO {
                 "SELECT COUNT(*) FROM habilidad WHERE personaje_id = ?")) {
             ps.setInt(1, p.getId());
             try (ResultSet rs = ps.executeQuery()) {
-                return !rs.next() || rs.getInt(1) <= p.getNivel();
+                int n = rs.next() ? rs.getInt(1) : 0;
+                if (n > p.getNivel()) {
+                    return "Tiene " + n + " habilidades y con nivel " + p.getNivel()
+                            + " solo puede tener " + p.getNivel() + ".";
+                }
             }
+        }
+        return null;
+    }
+
+    public String validar(Personaje p) {
+        if (p.getId() <= 0) {
+            return null; // si es nuevo todavia no tiene nada que comprobar
+        }
+        try (Connection con = DatabaseManager.getConnection()) {
+            return motivoRechazo(con, p);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return "Error de base de datos: " + e.getMessage();
+        }
+    }
+
+    public boolean existeNombre(String nombre, int idExcluido) {
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT COUNT(*) FROM personaje WHERE LOWER(nombre) = LOWER(?) AND id <> ?")) {
+            ps.setString(1, nombre);
+            ps.setInt(2, idExcluido);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
         }
     }
 
     public boolean actualizar(Personaje p) {
         try (Connection con = DatabaseManager.getConnection()) {
-            if (!cumpleReglas(con, p)) {
+            if (motivoRechazo(con, p) != null) {
                 return false;
             }
             try (PreparedStatement ps = con.prepareStatement("""

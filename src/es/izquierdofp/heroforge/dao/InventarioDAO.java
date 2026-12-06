@@ -1,4 +1,4 @@
-package dao;
+package es.izquierdofp.heroforge.dao;
 
 import es.izquierdofp.heroforge.datos.DatabaseManager;
 import es.izquierdofp.heroforge.modelo.Inventario;
