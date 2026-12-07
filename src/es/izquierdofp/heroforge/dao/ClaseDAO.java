@@ -105,6 +105,20 @@ public class ClaseDAO {
         }
     }
 
+    // cuantos personajes la usan, para no dejar borrarla si esta en uso
+    public int contarUsos(int id) {
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM personaje WHERE clase_id = ?")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        }
+    }
+
     public int contar() {
         try (Connection con = DatabaseManager.getConnection();
              Statement st = con.createStatement();

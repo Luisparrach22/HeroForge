@@ -81,8 +81,17 @@ public class InventarioDAO {
         return null;
     }
 
-    
-    private boolean cumpleReglas(Connection con, Inventario x, int idExcluido) throws SQLException {
+    // devuelve null si se puede guardar, si no el mensaje con la regla que falla
+    public String validar(Inventario x) {
+        try (Connection con = DatabaseManager.getConnection()) {
+            return motivoRechazo(con, x, x.getId());
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return "Error de base de datos: " + e.getMessage();
+        }
+    }
+
+    private String motivoRechazo(Connection con, Inventario x, int idExcluido) throws SQLException {
         // Un personaje no puede tener el mismo objeto en dos filas: para llevar varios se usa cantidad.
         try (PreparedStatement ps = con.prepareStatement(
                 "SELECT COUNT(*) FROM inventario WHERE personaje_id = ? AND objeto_id = ? AND id <> ?")) {
@@ -91,7 +100,7 @@ public class InventarioDAO {
             ps.setInt(3, idExcluido);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next() && rs.getInt(1) > 0) {
-                    return false;
+                    return "El personaje ya tiene este objeto en su inventario: cambia la cantidad de esa fila.";
                 }
             }
         }
@@ -101,7 +110,7 @@ public class InventarioDAO {
             ps.setInt(1, x.getPersonajeId());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    return false;
+                    return "El personaje no existe.";
                 }
                 fuerza = rs.getInt(1);
             }
@@ -113,13 +122,14 @@ public class InventarioDAO {
             ps.setInt(1, x.getObjetoId());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    return false;
+                    return "El objeto no existe.";
                 }
                 tipo = rs.getString(1);
                 pesoObjeto = rs.getDouble(2);
             }
         }
 
+        // regla del peso: no puede pasar de fuerza x 5
         try (PreparedStatement ps = con.prepareStatement("""
                 SELECT COALESCE(SUM(o.peso * i.cantidad), 0)
                 FROM inventario i JOIN objeto o ON o.id = i.objeto_id
@@ -129,15 +139,18 @@ public class InventarioDAO {
             ps.setInt(2, idExcluido);
             try (ResultSet rs = ps.executeQuery()) {
                 double total = rs.next() ? rs.getDouble(1) : 0;
-                if (total + pesoObjeto * x.getCantidad() > fuerza * 5 + EPSILON) {
-                    return false;
+                double nuevoTotal = total + pesoObjeto * x.getCantidad();
+                if (nuevoTotal > fuerza * 5 + EPSILON) {
+                    return String.format("Demasiado peso: llevaría %.1f kg y con fuerza %d solo puede cargar %d kg.",
+                            nuevoTotal, fuerza, fuerza * 5);
                 }
             }
         }
 
+        // solo un arma y una armadura equipadas a la vez
         if (x.isEquipado() && ("Arma".equals(tipo) || "Armadura".equals(tipo))) {
             try (PreparedStatement ps = con.prepareStatement("""
-                    SELECT COUNT(*)
+                    SELECT o.nombre
                     FROM inventario i JOIN objeto o ON o.id = i.objeto_id
                     WHERE i.personaje_id = ? AND i.equipado = 1 AND o.tipo = ? AND i.id <> ?
                     """)) {
@@ -145,18 +158,19 @@ public class InventarioDAO {
                 ps.setString(2, tipo);
                 ps.setInt(3, idExcluido);
                 try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next() && rs.getInt(1) > 0) {
-                        return false;
+                    if (rs.next()) {
+                        return "Ya tiene equipada otra " + tipo.toLowerCase() + " (" + rs.getString(1)
+                                + "). Desequípala antes de equipar esta.";
                     }
                 }
             }
         }
-        return true;
+        return null;
     }
 
     public int insertar(Inventario x) {
         try (Connection con = DatabaseManager.getConnection()) {
-            if (!cumpleReglas(con, x, 0)) {
+            if (motivoRechazo(con, x, 0) != null) {
                 return -1;
             }
             try (PreparedStatement ps = con.prepareStatement("""
@@ -184,7 +198,7 @@ public class InventarioDAO {
 
     public boolean actualizar(Inventario x) {
         try (Connection con = DatabaseManager.getConnection()) {
-            if (!cumpleReglas(con, x, x.getId())) {
+            if (motivoRechazo(con, x, x.getId()) != null) {
                 return false;
             }
             try (PreparedStatement ps = con.prepareStatement("""
