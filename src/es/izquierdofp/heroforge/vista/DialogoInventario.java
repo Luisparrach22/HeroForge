@@ -15,7 +15,6 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -25,7 +24,7 @@ import javax.swing.SpinnerNumberModel;
 public class DialogoInventario extends JDialog {
 
     private InventarioDAO inventarioDAO = new InventarioDAO();
-    private Inventario inventario; // null si es una fila nueva
+    private Inventario inventario; // si es null es nuevo
     private boolean guardado = false;
 
     private JComboBox<Personaje> cmbPersonaje;
@@ -37,12 +36,15 @@ public class DialogoInventario extends JDialog {
     public DialogoInventario(Window padre, Inventario inventario) {
         super(padre, ModalityType.APPLICATION_MODAL);
         this.inventario = inventario;
+
         if (inventario == null) {
             setTitle("Dar objeto a un personaje");
         } else {
             setTitle("Editar inventario");
         }
+
         initComponentes();
+
         if (inventario != null) {
             cargarDatos();
         }
@@ -51,17 +53,21 @@ public class DialogoInventario extends JDialog {
         setLocationRelativeTo(padre);
     }
 
+    // si devuelve true hay que recargar las tablas
     public boolean isGuardado() {
-        return guardado; // B2: si es true hay que recargar las tablas
+        return guardado;
     }
 
     private void initComponentes() {
         cmbPersonaje = new JComboBox<>();
-        for (Personaje p : new PersonajeDAO().listar()) {
+        PersonajeDAO personajeDAO = new PersonajeDAO();
+        for (Personaje p : personajeDAO.listar()) {
             cmbPersonaje.addItem(p);
         }
+
         cmbObjeto = new JComboBox<>();
-        for (Objeto o : new ObjetoDAO().listar()) {
+        ObjetoDAO objetoDAO = new ObjetoDAO();
+        for (Objeto o : objetoDAO.listar()) {
             cmbObjeto.addItem(o);
         }
 
@@ -82,8 +88,8 @@ public class DialogoInventario extends JDialog {
         lblError.setForeground(Color.RED);
 
         JButton btnGuardar = new JButton("Guardar");
-        btnGuardar.addActionListener(e -> guardar());
         JButton btnCancelar = new JButton("Cancelar");
+        btnGuardar.addActionListener(e -> guardar());
         btnCancelar.addActionListener(e -> dispose());
         getRootPane().setDefaultButton(btnGuardar);
 
@@ -95,11 +101,11 @@ public class DialogoInventario extends JDialog {
         panelSur.add(lblError, BorderLayout.NORTH);
         panelSur.add(panelBotones, BorderLayout.SOUTH);
 
-        JPanel contenido = new JPanel(new BorderLayout(10, 10));
-        contenido.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        contenido.add(panelDatos, BorderLayout.CENTER);
-        contenido.add(panelSur, BorderLayout.SOUTH);
-        setContentPane(contenido);
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        panel.add(panelDatos, BorderLayout.CENTER);
+        panel.add(panelSur, BorderLayout.SOUTH);
+        setContentPane(panel);
     }
 
     private void cargarDatos() {
@@ -117,52 +123,42 @@ public class DialogoInventario extends JDialog {
         chkEquipado.setSelected(inventario.isEquipado());
     }
 
-    private boolean validarDatos() {
-        cmbPersonaje.putClientProperty("JComponent.outline", null);
-        cmbObjeto.putClientProperty("JComponent.outline", null);
+    private void guardar() {
         lblError.setText(" ");
 
         if (cmbPersonaje.getSelectedItem() == null) {
-            return mostrarError(cmbPersonaje, "Tienes que elegir un personaje");
+            lblError.setText("Tienes que elegir un personaje");
+            return;
         }
         if (cmbObjeto.getSelectedItem() == null) {
-            return mostrarError(cmbObjeto, "Tienes que elegir un objeto");
-        }
-        return true;
-    }
-
-    private boolean mostrarError(JComponent campo, String mensaje) {
-        campo.putClientProperty("JComponent.outline", "error");
-        campo.requestFocus();
-        lblError.setText(mensaje);
-        return false;
-    }
-
-    private void guardar() {
-        if (!validarDatos()) {
+            lblError.setText("Tienes que elegir un objeto");
             return;
         }
 
-        Inventario i = new Inventario();
-        if (inventario != null) {
-            i.setId(inventario.getId());
-        }
-        i.setPersonajeId(((Personaje) cmbPersonaje.getSelectedItem()).getId());
-        i.setObjetoId(((Objeto) cmbObjeto.getSelectedItem()).getId());
-        i.setCantidad((Integer) spnCantidad.getValue());
-        i.setEquipado(chkEquipado.isSelected());
+        Personaje personaje = (Personaje) cmbPersonaje.getSelectedItem();
+        Objeto objeto = (Objeto) cmbObjeto.getSelectedItem();
 
-        String problema = inventarioDAO.validar(i);
-        if (problema != null) {
-            Mensajes.aviso(this, problema);
+        Inventario inv = new Inventario();
+        if (inventario != null) {
+            inv.setId(inventario.getId());
+        }
+        inv.setPersonajeId(personaje.getId());
+        inv.setObjetoId(objeto.getId());
+        inv.setCantidad((Integer) spnCantidad.getValue());
+        inv.setEquipado(chkEquipado.isSelected());
+
+        // reglas del peso y del arma/armadura equipada
+        String error = inventarioDAO.validar(inv);
+        if (error != null) {
+            Mensajes.aviso(this, error);
             return;
         }
 
         boolean ok;
         if (inventario == null) {
-            ok = inventarioDAO.insertar(i) > 0;
+            ok = inventarioDAO.insertar(inv) > 0;
         } else {
-            ok = inventarioDAO.actualizar(i);
+            ok = inventarioDAO.actualizar(inv);
         }
 
         if (ok) {

@@ -38,14 +38,16 @@ public class DialogoCatalogos extends JDialog {
         setLocationRelativeTo(padre);
     }
 
+    // si devuelve true hay que recargar las tablas porque salen los nombres
     public boolean isModificado() {
-        return modificado; // B2: si es true hay que recargar las tablas, que enseñan los nombres
+        return modificado;
     }
 
     private void initComponentes() {
         listaClases.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         listaRarezas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
+        // botones de clases
         JButton btnAnadirClase = new JButton("Añadir");
         JButton btnRenombrarClase = new JButton("Renombrar");
         JButton btnBorrarClase = new JButton("Borrar");
@@ -53,17 +55,18 @@ public class DialogoCatalogos extends JDialog {
         btnRenombrarClase.addActionListener(e -> renombrarClase());
         btnBorrarClase.addActionListener(e -> borrarClase());
 
+        JPanel botonesClases = new JPanel(new GridLayout(1, 3, 5, 5));
+        botonesClases.add(btnAnadirClase);
+        botonesClases.add(btnRenombrarClase);
+        botonesClases.add(btnBorrarClase);
+
+        // botones de rarezas
         JButton btnAnadirRareza = new JButton("Añadir");
         JButton btnRenombrarRareza = new JButton("Renombrar");
         JButton btnBorrarRareza = new JButton("Borrar");
         btnAnadirRareza.addActionListener(e -> anadirRareza());
         btnRenombrarRareza.addActionListener(e -> renombrarRareza());
         btnBorrarRareza.addActionListener(e -> borrarRareza());
-
-        JPanel botonesClases = new JPanel(new GridLayout(1, 3, 5, 5));
-        botonesClases.add(btnAnadirClase);
-        botonesClases.add(btnRenombrarClase);
-        botonesClases.add(btnBorrarClase);
 
         JPanel botonesRarezas = new JPanel(new GridLayout(1, 3, 5, 5));
         botonesRarezas.add(btnAnadirRareza);
@@ -89,11 +92,11 @@ public class DialogoCatalogos extends JDialog {
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         panelBotones.add(btnCerrar);
 
-        JPanel contenido = new JPanel(new BorderLayout(10, 10));
-        contenido.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        contenido.add(panelListas, BorderLayout.CENTER);
-        contenido.add(panelBotones, BorderLayout.SOUTH);
-        setContentPane(contenido);
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        panel.add(panelListas, BorderLayout.CENTER);
+        panel.add(panelBotones, BorderLayout.SOUTH);
+        setContentPane(panel);
     }
 
     private void cargarClases() {
@@ -110,15 +113,21 @@ public class DialogoCatalogos extends JDialog {
         }
     }
 
-    // ----- Clases -----
+    // pide un nombre con un JOptionPane, devuelve null si cancela o lo deja vacio
+    private String pedirNombre(String mensaje, String valor) {
+        String nombre = (String) JOptionPane.showInputDialog(this, mensaje, "Catálogos",
+                JOptionPane.PLAIN_MESSAGE, null, null, valor);
+        if (nombre == null || nombre.trim().isEmpty()) {
+            return null;
+        }
+        return nombre.trim();
+    }
+
+    // clases
 
     private void anadirClase() {
         String nombre = pedirNombre("Nombre de la nueva clase:", "");
         if (nombre == null) {
-            return;
-        }
-        if (existeEnLista(modeloClases, nombre, null)) {
-            Mensajes.aviso(this, "Ya existe la clase " + nombre);
             return;
         }
         if (claseDAO.insertar(new Clase(0, nombre)) > 0) {
@@ -134,11 +143,7 @@ public class DialogoCatalogos extends JDialog {
             return;
         }
         String nombre = pedirNombre("Nuevo nombre para " + clase.getNombre() + ":", clase.getNombre());
-        if (nombre == null || nombre.equals(clase.getNombre())) {
-            return;
-        }
-        if (existeEnLista(modeloClases, nombre, clase)) {
-            Mensajes.aviso(this, "Ya existe la clase " + nombre);
+        if (nombre == null) {
             return;
         }
         if (claseDAO.actualizar(new Clase(clase.getId(), nombre))) {
@@ -166,15 +171,11 @@ public class DialogoCatalogos extends JDialog {
         }
     }
 
-    // ----- Rarezas -----
+    // rarezas
 
     private void anadirRareza() {
         String nombre = pedirNombre("Nombre de la nueva rareza:", "");
         if (nombre == null) {
-            return;
-        }
-        if (existeEnLista(modeloRarezas, nombre, null)) {
-            Mensajes.aviso(this, "Ya existe la rareza " + nombre);
             return;
         }
         if (rarezaDAO.insertar(new Rareza(0, nombre)) > 0) {
@@ -190,11 +191,7 @@ public class DialogoCatalogos extends JDialog {
             return;
         }
         String nombre = pedirNombre("Nuevo nombre para " + rareza.getNombre() + ":", rareza.getNombre());
-        if (nombre == null || nombre.equals(rareza.getNombre())) {
-            return;
-        }
-        if (existeEnLista(modeloRarezas, nombre, rareza)) {
-            Mensajes.aviso(this, "Ya existe la rareza " + nombre);
+        if (nombre == null) {
             return;
         }
         if (rarezaDAO.actualizar(new Rareza(rareza.getId(), nombre))) {
@@ -220,34 +217,5 @@ public class DialogoCatalogos extends JDialog {
             }
             cargarRarezas();
         }
-    }
-
-    // ----- Comunes -----
-
-    // pide el nombre hasta que sea valido o se cancele (devuelve null si cancela)
-    private String pedirNombre(String mensaje, String valorInicial) {
-        String texto = valorInicial;
-        while (true) {
-            texto = (String) JOptionPane.showInputDialog(this, mensaje, "Catálogos",
-                    JOptionPane.PLAIN_MESSAGE, null, null, texto);
-            if (texto == null) {
-                return null;
-            }
-            String nombre = texto.trim();
-            if (!nombre.isEmpty()) {
-                return nombre;
-            }
-            Mensajes.aviso(this, "El nombre es obligatorio");
-        }
-    }
-
-    private boolean existeEnLista(DefaultListModel<?> modelo, String nombre, Object actual) {
-        for (int i = 0; i < modelo.size(); i++) {
-            Object elemento = modelo.get(i);
-            if (elemento != actual && elemento.toString().equalsIgnoreCase(nombre)) {
-                return true;
-            }
-        }
-        return false;
     }
 }
