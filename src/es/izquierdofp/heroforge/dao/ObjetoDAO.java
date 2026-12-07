@@ -12,75 +12,85 @@ import java.util.List;
 
 public class ObjetoDAO {
 
-    private static Objeto mapear(ResultSet rs) throws SQLException {
-        return new Objeto(
-                rs.getInt("id"),
-                rs.getString("nombre"),
-                rs.getString("tipo"),
-                rs.getInt("rareza_id"),
-                rs.getDouble("peso"),
-                rs.getInt("bonus_fuerza"),
-                rs.getInt("bonus_agilidad"),
-                rs.getInt("bonus_inteligencia"));
+    private Objeto leerObjeto(ResultSet rs) throws SQLException {
+        Objeto o = new Objeto();
+        o.setId(rs.getInt("id"));
+        o.setNombre(rs.getString("nombre"));
+        o.setTipo(rs.getString("tipo"));
+        o.setRarezaId(rs.getInt("rareza_id"));
+        o.setPeso(rs.getDouble("peso"));
+        o.setBonusFuerza(rs.getInt("bonus_fuerza"));
+        o.setBonusAgilidad(rs.getInt("bonus_agilidad"));
+        o.setBonusInteligencia(rs.getInt("bonus_inteligencia"));
+        return o;
     }
 
     public List<Objeto> listar() {
         List<Objeto> lista = new ArrayList<>();
+        String sql = "select * from objeto order by nombre";
+
         try (Connection con = DatabaseManager.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM objeto ORDER BY nombre")) {
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
             while (rs.next()) {
-                lista.add(mapear(rs));
+                lista.add(leerObjeto(rs));
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al listar los objetos: " + e.getMessage());
         }
         return lista;
     }
 
     public List<Objeto> buscar(String texto) {
         List<Objeto> lista = new ArrayList<>();
-        String patron = "%" + (texto == null ? "" : texto.toLowerCase()) + "%";
+        String sql = "select * from objeto where lower(nombre) like ? or lower(tipo) like ? order by nombre";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("""
-                     SELECT * FROM objeto
-                     WHERE LOWER(nombre) LIKE ? OR LOWER(tipo) LIKE ?
-                     ORDER BY nombre
-                     """)) {
-            ps.setString(1, patron);
-            ps.setString(2, patron);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(mapear(rs));
-                }
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            String filtro = "%" + texto.toLowerCase() + "%";
+            ps.setString(1, filtro);
+            ps.setString(2, filtro);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                lista.add(leerObjeto(rs));
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al buscar objetos: " + e.getMessage());
         }
         return lista;
     }
 
     public Objeto obtener(int id) {
+        Objeto o = null;
+        String sql = "select * from objeto where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT * FROM objeto WHERE id = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapear(rs);
-                }
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                o = leerObjeto(rs);
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al obtener el objeto: " + e.getMessage());
         }
-        return null;
+        return o;
     }
 
     public int insertar(Objeto o) {
+        int id = -1;
+        String sql = "insert into objeto (nombre, tipo, rareza_id, peso, bonus_fuerza, bonus_agilidad, bonus_inteligencia) "
+                + "values (?, ?, ?, ?, ?, ?, ?)";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("""
-                     INSERT INTO objeto (nombre, tipo, rareza_id, peso, bonus_fuerza, bonus_agilidad, bonus_inteligencia)
-                     VALUES (?, ?, ?, ?, ?, ?, ?)
-                     """, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
             ps.setString(1, o.getNombre());
             ps.setString(2, o.getTipo());
             ps.setInt(3, o.getRarezaId());
@@ -89,41 +99,26 @@ public class ObjetoDAO {
             ps.setInt(6, o.getBonusAgilidad());
             ps.setInt(7, o.getBonusInteligencia());
             ps.executeUpdate();
-            try (ResultSet rs = ps.getGeneratedKeys()) {
-                if (rs.next()) {
-                    int id = rs.getInt(1);
-                    o.setId(id);
-                    return id;
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return -1;
-    }
 
-    public boolean existeNombre(String nombre, int idExcluido) {
-        try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement(
-                     "SELECT COUNT(*) FROM objeto WHERE LOWER(nombre) = LOWER(?) AND id <> ?")) {
-            ps.setString(1, nombre);
-            ps.setInt(2, idExcluido);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getInt(1) > 0;
+            ResultSet rs = ps.getGeneratedKeys();
+            if (rs.next()) {
+                id = rs.getInt(1);
+                o.setId(id);
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            System.out.println("Error al insertar el objeto: " + e.getMessage());
         }
+        return id;
     }
 
     public boolean actualizar(Objeto o) {
+        String sql = "update objeto set nombre = ?, tipo = ?, rareza_id = ?, peso = ?, "
+                + "bonus_fuerza = ?, bonus_agilidad = ?, bonus_inteligencia = ? where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("""
-                     UPDATE objeto SET nombre = ?, tipo = ?, rareza_id = ?, peso = ?,
-                            bonus_fuerza = ?, bonus_agilidad = ?, bonus_inteligencia = ?
-                     WHERE id = ?
-                     """)) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setString(1, o.getNombre());
             ps.setString(2, o.getTipo());
             ps.setInt(3, o.getRarezaId());
@@ -133,31 +128,43 @@ public class ObjetoDAO {
             ps.setInt(7, o.getBonusInteligencia());
             ps.setInt(8, o.getId());
             return ps.executeUpdate() > 0;
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al actualizar el objeto: " + e.getMessage());
             return false;
         }
     }
 
     public boolean eliminar(int id) {
+        String sql = "delete from objeto where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("DELETE FROM objeto WHERE id = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
             return ps.executeUpdate() > 0;
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al eliminar el objeto: " + e.getMessage());
             return false;
         }
     }
 
     public int contar() {
+        int total = 0;
+        String sql = "select count(*) from objeto";
+
         try (Connection con = DatabaseManager.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM objeto")) {
-            return rs.next() ? rs.getInt(1) : 0;
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                total = rs.getInt(1);
+            }
+
         } catch (SQLException e) {
-            e.printStackTrace();
-            return 0;
+            System.out.println("Error al contar los objetos: " + e.getMessage());
         }
+        return total;
     }
 }

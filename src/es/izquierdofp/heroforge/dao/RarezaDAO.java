@@ -12,121 +12,152 @@ import java.util.List;
 
 public class RarezaDAO {
 
-    private static Rareza mapear(ResultSet rs) throws SQLException {
-        return new Rareza(rs.getInt("id"), rs.getString("nombre"));
-    }
-
     public List<Rareza> listar() {
         List<Rareza> lista = new ArrayList<>();
+        String sql = "select * from rareza order by id";
+
         try (Connection con = DatabaseManager.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM rareza ORDER BY id")) {
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
             while (rs.next()) {
-                lista.add(mapear(rs));
+                Rareza r = new Rareza(rs.getInt("id"), rs.getString("nombre"));
+                lista.add(r);
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al listar las rarezas: " + e.getMessage());
         }
         return lista;
     }
 
     public List<Rareza> buscar(String texto) {
         List<Rareza> lista = new ArrayList<>();
-        String patron = "%" + (texto == null ? "" : texto.toLowerCase()) + "%";
+        String sql = "select * from rareza where lower(nombre) like ? order by id";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement(
-                     "SELECT * FROM rareza WHERE LOWER(nombre) LIKE ? ORDER BY id")) {
-            ps.setString(1, patron);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(mapear(rs));
-                }
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, "%" + texto.toLowerCase() + "%");
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                Rareza r = new Rareza(rs.getInt("id"), rs.getString("nombre"));
+                lista.add(r);
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al buscar rarezas: " + e.getMessage());
         }
         return lista;
     }
 
     public Rareza obtener(int id) {
+        Rareza r = null;
+        String sql = "select * from rareza where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT * FROM rareza WHERE id = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapear(rs);
-                }
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                r = new Rareza(rs.getInt("id"), rs.getString("nombre"));
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al obtener la rareza: " + e.getMessage());
         }
-        return null;
+        return r;
     }
 
-    public int insertar(Rareza x) {
+    public int insertar(Rareza r) {
+        int id = -1;
+        String sql = "insert into rareza (nombre) values (?)";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement(
-                     "INSERT INTO rareza (nombre) VALUES (?)", Statement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, x.getNombre());
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setString(1, r.getNombre());
             ps.executeUpdate();
-            try (ResultSet rs = ps.getGeneratedKeys()) {
-                if (rs.next()) {
-                    int id = rs.getInt(1);
-                    x.setId(id);
-                    return id;
-                }
+
+            ResultSet rs = ps.getGeneratedKeys();
+            if (rs.next()) {
+                id = rs.getInt(1);
+                r.setId(id);
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al insertar la rareza: " + e.getMessage());
         }
-        return -1;
+        return id;
     }
 
-    public boolean actualizar(Rareza x) {
+    public boolean actualizar(Rareza r) {
+        String sql = "update rareza set nombre = ? where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("UPDATE rareza SET nombre = ? WHERE id = ?")) {
-            ps.setString(1, x.getNombre());
-            ps.setInt(2, x.getId());
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, r.getNombre());
+            ps.setInt(2, r.getId());
             return ps.executeUpdate() > 0;
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al actualizar la rareza: " + e.getMessage());
             return false;
         }
     }
 
     public boolean eliminar(int id) {
+        String sql = "delete from rareza where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("DELETE FROM rareza WHERE id = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
             return ps.executeUpdate() > 0;
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al eliminar la rareza: " + e.getMessage());
             return false;
         }
     }
 
-    // cuantos objetos la usan, para no dejar borrarla si esta en uso
+    // cuantos objetos tienen esta rareza (para no borrarla si se esta usando)
     public int contarUsos(int id) {
+        int total = 0;
+        String sql = "select count(*) from objeto where rareza_id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM objeto WHERE rareza_id = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : 0;
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                total = rs.getInt(1);
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
-            return 0;
+            System.out.println("Error al contar los usos: " + e.getMessage());
         }
+        return total;
     }
 
     public int contar() {
+        int total = 0;
+        String sql = "select count(*) from rareza";
+
         try (Connection con = DatabaseManager.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM rareza")) {
-            return rs.next() ? rs.getInt(1) : 0;
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                total = rs.getInt(1);
+            }
+
         } catch (SQLException e) {
-            e.printStackTrace();
-            return 0;
+            System.out.println("Error al contar las rarezas: " + e.getMessage());
         }
+        return total;
     }
 }

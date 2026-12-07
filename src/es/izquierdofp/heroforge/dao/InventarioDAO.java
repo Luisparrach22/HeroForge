@@ -12,231 +12,271 @@ import java.util.List;
 
 public class InventarioDAO {
 
-    private static final double EPSILON = 1e-9;
-
-    private static Inventario mapear(ResultSet rs) throws SQLException {
-        return new Inventario(
-                rs.getInt("id"),
-                rs.getInt("personaje_id"),
-                rs.getInt("objeto_id"),
-                rs.getInt("cantidad"),
-                rs.getInt("equipado") == 1);
+    private Inventario leerInventario(ResultSet rs) throws SQLException {
+        Inventario i = new Inventario();
+        i.setId(rs.getInt("id"));
+        i.setPersonajeId(rs.getInt("personaje_id"));
+        i.setObjetoId(rs.getInt("objeto_id"));
+        i.setCantidad(rs.getInt("cantidad"));
+        i.setEquipado(rs.getInt("equipado") == 1);
+        return i;
     }
 
-    private List<Inventario> consultar(String sql, String... params) {
+    public List<Inventario> listar() {
         List<Inventario> lista = new ArrayList<>();
+        String sql = "select * from inventario order by personaje_id, objeto_id";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int k = 0; k < params.length; k++) {
-                ps.setString(k + 1, params[k]);
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                lista.add(leerInventario(rs));
             }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(mapear(rs));
-                }
-            }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al listar el inventario: " + e.getMessage());
         }
         return lista;
     }
 
-    public List<Inventario> listar() {
-        return consultar("SELECT * FROM inventario ORDER BY personaje_id, objeto_id");
-    }
-
+    // busca por el nombre del personaje o del objeto
     public List<Inventario> buscar(String texto) {
-        String patron = "%" + (texto == null ? "" : texto.toLowerCase()) + "%";
-        return consultar("""
-                SELECT i.* FROM inventario i
-                JOIN personaje p ON p.id = i.personaje_id
-                JOIN objeto o ON o.id = i.objeto_id
-                WHERE LOWER(p.nombre) LIKE ? OR LOWER(o.nombre) LIKE ?
-                ORDER BY i.personaje_id, i.objeto_id
-                """, patron, patron);
+        List<Inventario> lista = new ArrayList<>();
+        String sql = "select i.* from inventario i "
+                + "join personaje p on p.id = i.personaje_id "
+                + "join objeto o on o.id = i.objeto_id "
+                + "where lower(p.nombre) like ? or lower(o.nombre) like ? "
+                + "order by i.personaje_id, i.objeto_id";
+
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            String filtro = "%" + texto.toLowerCase() + "%";
+            ps.setString(1, filtro);
+            ps.setString(2, filtro);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                lista.add(leerInventario(rs));
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Error al buscar en el inventario: " + e.getMessage());
+        }
+        return lista;
     }
 
     public List<Inventario> listarPorPersonaje(int personajeId) {
-        return consultar("SELECT * FROM inventario WHERE personaje_id = "
-                + personajeId + " ORDER BY objeto_id");
+        List<Inventario> lista = new ArrayList<>();
+        String sql = "select * from inventario where personaje_id = ? order by objeto_id";
+
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, personajeId);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                lista.add(leerInventario(rs));
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Error al listar el inventario del personaje: " + e.getMessage());
+        }
+        return lista;
     }
 
     public List<Inventario> listarPorObjeto(int objetoId) {
-        return consultar("SELECT * FROM inventario WHERE objeto_id = "
-                + objetoId + " ORDER BY personaje_id");
+        List<Inventario> lista = new ArrayList<>();
+        String sql = "select * from inventario where objeto_id = ? order by personaje_id";
+
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, objetoId);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                lista.add(leerInventario(rs));
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Error al listar el inventario del objeto: " + e.getMessage());
+        }
+        return lista;
     }
 
     public Inventario obtener(int id) {
+        Inventario i = null;
+        String sql = "select * from inventario where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT * FROM inventario WHERE id = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapear(rs);
-                }
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                i = leerInventario(rs);
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al obtener el inventario: " + e.getMessage());
         }
-        return null;
+        return i;
     }
 
-    // devuelve null si se puede guardar, si no el mensaje con la regla que falla
-    public String validar(Inventario x) {
+    // comprueba las reglas antes de guardar
+    // regla 1: el peso total no puede pasar de fuerza x 5
+    // regla 2: solo puede tener equipada un arma y una armadura
+    // devuelve null si esta bien o el mensaje de error
+    public String validar(Inventario inv) {
+        int fuerza = 0;
+        String tipo = "";
+        double pesoObjeto = 0;
+        double pesoActual = 0;
+
         try (Connection con = DatabaseManager.getConnection()) {
-            return motivoRechazo(con, x, x.getId());
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return "Error de base de datos: " + e.getMessage();
-        }
-    }
 
-    private String motivoRechazo(Connection con, Inventario x, int idExcluido) throws SQLException {
-        // Un personaje no puede tener el mismo objeto en dos filas: para llevar varios se usa cantidad.
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT COUNT(*) FROM inventario WHERE personaje_id = ? AND objeto_id = ? AND id <> ?")) {
-            ps.setInt(1, x.getPersonajeId());
-            ps.setInt(2, x.getObjetoId());
-            ps.setInt(3, idExcluido);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next() && rs.getInt(1) > 0) {
-                    return "El personaje ya tiene este objeto en su inventario: cambia la cantidad de esa fila.";
-                }
-            }
-        }
-
-        int fuerza;
-        try (PreparedStatement ps = con.prepareStatement("SELECT fuerza FROM personaje WHERE id = ?")) {
-            ps.setInt(1, x.getPersonajeId());
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    return "El personaje no existe.";
-                }
+            PreparedStatement ps = con.prepareStatement("select fuerza from personaje where id = ?");
+            ps.setInt(1, inv.getPersonajeId());
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
                 fuerza = rs.getInt(1);
             }
-        }
 
-        String tipo;
-        double pesoObjeto;
-        try (PreparedStatement ps = con.prepareStatement("SELECT tipo, peso FROM objeto WHERE id = ?")) {
-            ps.setInt(1, x.getObjetoId());
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    return "El objeto no existe.";
-                }
+            ps = con.prepareStatement("select tipo, peso from objeto where id = ?");
+            ps.setInt(1, inv.getObjetoId());
+            rs = ps.executeQuery();
+            if (rs.next()) {
                 tipo = rs.getString(1);
                 pesoObjeto = rs.getDouble(2);
             }
-        }
 
-        // regla del peso: no puede pasar de fuerza x 5
-        try (PreparedStatement ps = con.prepareStatement("""
-                SELECT COALESCE(SUM(o.peso * i.cantidad), 0)
-                FROM inventario i JOIN objeto o ON o.id = i.objeto_id
-                WHERE i.personaje_id = ? AND i.id <> ?
-                """)) {
-            ps.setInt(1, x.getPersonajeId());
-            ps.setInt(2, idExcluido);
-            try (ResultSet rs = ps.executeQuery()) {
-                double total = rs.next() ? rs.getDouble(1) : 0;
-                double nuevoTotal = total + pesoObjeto * x.getCantidad();
-                if (nuevoTotal > fuerza * 5 + EPSILON) {
-                    return String.format("Demasiado peso: llevaría %.1f kg y con fuerza %d solo puede cargar %d kg.",
-                            nuevoTotal, fuerza, fuerza * 5);
-                }
+            // peso que ya lleva sin contar esta fila (por si se esta editando)
+            ps = con.prepareStatement("select sum(o.peso * i.cantidad) from inventario i "
+                    + "join objeto o on o.id = i.objeto_id "
+                    + "where i.personaje_id = ? and i.id <> ?");
+            ps.setInt(1, inv.getPersonajeId());
+            ps.setInt(2, inv.getId());
+            rs = ps.executeQuery();
+            if (rs.next()) {
+                pesoActual = rs.getDouble(1);
             }
-        }
 
-        // solo un arma y una armadura equipadas a la vez
-        if (x.isEquipado() && ("Arma".equals(tipo) || "Armadura".equals(tipo))) {
-            try (PreparedStatement ps = con.prepareStatement("""
-                    SELECT o.nombre
-                    FROM inventario i JOIN objeto o ON o.id = i.objeto_id
-                    WHERE i.personaje_id = ? AND i.equipado = 1 AND o.tipo = ? AND i.id <> ?
-                    """)) {
-                ps.setInt(1, x.getPersonajeId());
+            double pesoNuevo = pesoActual + pesoObjeto * inv.getCantidad();
+            int maximo = fuerza * 5;
+            if (pesoNuevo > maximo) {
+                return "Demasiado peso: llevaria " + pesoNuevo + " kg y con fuerza " + fuerza
+                        + " solo puede llevar " + maximo + " kg";
+            }
+
+            if (inv.isEquipado() && (tipo.equals("Arma") || tipo.equals("Armadura"))) {
+                ps = con.prepareStatement("select o.nombre from inventario i "
+                        + "join objeto o on o.id = i.objeto_id "
+                        + "where i.personaje_id = ? and i.equipado = 1 and o.tipo = ? and i.id <> ?");
+                ps.setInt(1, inv.getPersonajeId());
                 ps.setString(2, tipo);
-                ps.setInt(3, idExcluido);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        return "Ya tiene equipada otra " + tipo.toLowerCase() + " (" + rs.getString(1)
-                                + "). Desequípala antes de equipar esta.";
-                    }
+                ps.setInt(3, inv.getId());
+                rs = ps.executeQuery();
+                if (rs.next()) {
+                    return "Ya tiene equipado otro objeto de tipo " + tipo + " (" + rs.getString(1) + ")";
                 }
             }
+
+        } catch (SQLException e) {
+            System.out.println("Error al validar el inventario: " + e.getMessage());
         }
         return null;
     }
 
-    public int insertar(Inventario x) {
-        try (Connection con = DatabaseManager.getConnection()) {
-            if (motivoRechazo(con, x, 0) != null) {
-                return -1;
-            }
-            try (PreparedStatement ps = con.prepareStatement("""
-                    INSERT INTO inventario (personaje_id, objeto_id, cantidad, equipado)
-                    VALUES (?, ?, ?, ?)
-                    """, Statement.RETURN_GENERATED_KEYS)) {
-                ps.setInt(1, x.getPersonajeId());
-                ps.setInt(2, x.getObjetoId());
-                ps.setInt(3, x.getCantidad());
-                ps.setInt(4, x.isEquipado() ? 1 : 0);
-                ps.executeUpdate();
-                try (ResultSet rs = ps.getGeneratedKeys()) {
-                    if (rs.next()) {
-                        int id = rs.getInt(1);
-                        x.setId(id);
-                        return id;
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
+    public int insertar(Inventario inv) {
+        if (validar(inv) != null) {
+            return -1;
         }
-        return -1;
+
+        int id = -1;
+        String sql = "insert into inventario (personaje_id, objeto_id, cantidad, equipado) values (?, ?, ?, ?)";
+
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setInt(1, inv.getPersonajeId());
+            ps.setInt(2, inv.getObjetoId());
+            ps.setInt(3, inv.getCantidad());
+            if (inv.isEquipado()) {
+                ps.setInt(4, 1);
+            } else {
+                ps.setInt(4, 0);
+            }
+            ps.executeUpdate();
+
+            ResultSet rs = ps.getGeneratedKeys();
+            if (rs.next()) {
+                id = rs.getInt(1);
+                inv.setId(id);
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Error al insertar en el inventario: " + e.getMessage());
+        }
+        return id;
     }
 
-    public boolean actualizar(Inventario x) {
-        try (Connection con = DatabaseManager.getConnection()) {
-            if (motivoRechazo(con, x, x.getId()) != null) {
-                return false;
+    public boolean actualizar(Inventario inv) {
+        if (validar(inv) != null) {
+            return false;
+        }
+
+        String sql = "update inventario set personaje_id = ?, objeto_id = ?, cantidad = ?, equipado = ? where id = ?";
+
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, inv.getPersonajeId());
+            ps.setInt(2, inv.getObjetoId());
+            ps.setInt(3, inv.getCantidad());
+            if (inv.isEquipado()) {
+                ps.setInt(4, 1);
+            } else {
+                ps.setInt(4, 0);
             }
-            try (PreparedStatement ps = con.prepareStatement("""
-                    UPDATE inventario SET personaje_id = ?, objeto_id = ?, cantidad = ?, equipado = ?
-                    WHERE id = ?
-                    """)) {
-                ps.setInt(1, x.getPersonajeId());
-                ps.setInt(2, x.getObjetoId());
-                ps.setInt(3, x.getCantidad());
-                ps.setInt(4, x.isEquipado() ? 1 : 0);
-                ps.setInt(5, x.getId());
-                return ps.executeUpdate() > 0;
-            }
+            ps.setInt(5, inv.getId());
+            return ps.executeUpdate() > 0;
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al actualizar el inventario: " + e.getMessage());
             return false;
         }
     }
 
     public boolean eliminar(int id) {
+        String sql = "delete from inventario where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("DELETE FROM inventario WHERE id = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
             return ps.executeUpdate() > 0;
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al eliminar del inventario: " + e.getMessage());
             return false;
         }
     }
 
     public int contar() {
+        int total = 0;
+        String sql = "select count(*) from inventario";
+
         try (Connection con = DatabaseManager.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM inventario")) {
-            return rs.next() ? rs.getInt(1) : 0;
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                total = rs.getInt(1);
+            }
+
         } catch (SQLException e) {
-            e.printStackTrace();
-            return 0;
+            System.out.println("Error al contar el inventario: " + e.getMessage());
         }
+        return total;
     }
 }

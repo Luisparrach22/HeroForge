@@ -12,174 +12,201 @@ import java.util.List;
 
 public class HabilidadDAO {
 
-    private static Habilidad mapear(ResultSet rs) throws SQLException {
-        return new Habilidad(
-                rs.getInt("id"),
-                rs.getInt("personaje_id"),
-                rs.getString("nombre"),
-                rs.getInt("nivel"),
-                rs.getString("descripcion"));
+    private Habilidad leerHabilidad(ResultSet rs) throws SQLException {
+        return new Habilidad(rs.getInt("id"), rs.getInt("personaje_id"), rs.getString("nombre"),
+                rs.getInt("nivel"), rs.getString("descripcion"));
     }
 
     public List<Habilidad> listar() {
         List<Habilidad> lista = new ArrayList<>();
+        String sql = "select * from habilidad order by personaje_id, nombre";
+
         try (Connection con = DatabaseManager.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM habilidad ORDER BY personaje_id, nombre")) {
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
             while (rs.next()) {
-                lista.add(mapear(rs));
+                lista.add(leerHabilidad(rs));
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al listar las habilidades: " + e.getMessage());
         }
         return lista;
     }
 
     public List<Habilidad> buscar(String texto) {
         List<Habilidad> lista = new ArrayList<>();
-        String patron = "%" + (texto == null ? "" : texto.toLowerCase()) + "%";
+        String sql = "select * from habilidad where lower(nombre) like ? or lower(descripcion) like ? "
+                + "order by personaje_id, nombre";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("""
-                     SELECT * FROM habilidad
-                     WHERE LOWER(nombre) LIKE ? OR LOWER(COALESCE(descripcion, '')) LIKE ?
-                     ORDER BY personaje_id, nombre
-                     """)) {
-            ps.setString(1, patron);
-            ps.setString(2, patron);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(mapear(rs));
-                }
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            String filtro = "%" + texto.toLowerCase() + "%";
+            ps.setString(1, filtro);
+            ps.setString(2, filtro);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                lista.add(leerHabilidad(rs));
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al buscar habilidades: " + e.getMessage());
         }
         return lista;
     }
 
     public List<Habilidad> listarPorPersonaje(int personajeId) {
         List<Habilidad> lista = new ArrayList<>();
+        String sql = "select * from habilidad where personaje_id = ? order by nombre";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement(
-                     "SELECT * FROM habilidad WHERE personaje_id = ? ORDER BY nombre")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, personajeId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(mapear(rs));
-                }
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                lista.add(leerHabilidad(rs));
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al listar las habilidades del personaje: " + e.getMessage());
         }
         return lista;
     }
 
     public Habilidad obtener(int id) {
+        Habilidad h = null;
+        String sql = "select * from habilidad where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT * FROM habilidad WHERE id = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapear(rs);
-                }
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                h = leerHabilidad(rs);
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al obtener la habilidad: " + e.getMessage());
         }
-        return null;
+        return h;
     }
 
-    
-    private boolean cumpleRegla(Connection con, int personajeId, int idExcluido) throws SQLException {
-        int nivel;
-        try (PreparedStatement ps = con.prepareStatement("SELECT nivel FROM personaje WHERE id = ?")) {
+    // regla 3: un personaje no puede tener mas habilidades que su nivel
+    // idHabilidad es 0 si la habilidad es nueva, si se esta editando no se cuenta
+    private boolean cumpleRegla(int personajeId, int idHabilidad) {
+        int nivel = 0;
+        int habilidades = 0;
+
+        try (Connection con = DatabaseManager.getConnection()) {
+
+            PreparedStatement ps = con.prepareStatement("select nivel from personaje where id = ?");
             ps.setInt(1, personajeId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    return false;
-                }
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
                 nivel = rs.getInt(1);
             }
-        }
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT COUNT(*) FROM habilidad WHERE personaje_id = ? AND id <> ?")) {
+
+            ps = con.prepareStatement("select count(*) from habilidad where personaje_id = ? and id <> ?");
             ps.setInt(1, personajeId);
-            ps.setInt(2, idExcluido);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getInt(1) + 1 <= nivel;
+            ps.setInt(2, idHabilidad);
+            rs = ps.executeQuery();
+            if (rs.next()) {
+                habilidades = rs.getInt(1);
             }
+
+        } catch (SQLException e) {
+            System.out.println("Error al comprobar la regla: " + e.getMessage());
+            return false;
         }
+        return habilidades + 1 <= nivel;
     }
 
     public int insertar(Habilidad h) {
-        try (Connection con = DatabaseManager.getConnection()) {
-            if (!cumpleRegla(con, h.getPersonajeId(), 0)) {
-                return -1;
-            }
-            try (PreparedStatement ps = con.prepareStatement("""
-                    INSERT INTO habilidad (personaje_id, nombre, nivel, descripcion)
-                    VALUES (?, ?, ?, ?)
-                    """, Statement.RETURN_GENERATED_KEYS)) {
-                ps.setInt(1, h.getPersonajeId());
-                ps.setString(2, h.getNombre());
-                ps.setInt(3, h.getNivel());
-                ps.setString(4, h.getDescripcion());
-                ps.executeUpdate();
-                try (ResultSet rs = ps.getGeneratedKeys()) {
-                    if (rs.next()) {
-                        int id = rs.getInt(1);
-                        h.setId(id);
-                        return id;
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
+        if (!cumpleRegla(h.getPersonajeId(), 0)) {
+            return -1;
         }
-        return -1;
+
+        int id = -1;
+        String sql = "insert into habilidad (personaje_id, nombre, nivel, descripcion) values (?, ?, ?, ?)";
+
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setInt(1, h.getPersonajeId());
+            ps.setString(2, h.getNombre());
+            ps.setInt(3, h.getNivel());
+            ps.setString(4, h.getDescripcion());
+            ps.executeUpdate();
+
+            ResultSet rs = ps.getGeneratedKeys();
+            if (rs.next()) {
+                id = rs.getInt(1);
+                h.setId(id);
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Error al insertar la habilidad: " + e.getMessage());
+        }
+        return id;
     }
 
     public boolean actualizar(Habilidad h) {
-        try (Connection con = DatabaseManager.getConnection()) {
-            if (!cumpleRegla(con, h.getPersonajeId(), h.getId())) {
-                return false;
-            }
-            try (PreparedStatement ps = con.prepareStatement("""
-                    UPDATE habilidad SET personaje_id = ?, nombre = ?, nivel = ?, descripcion = ?
-                    WHERE id = ?
-                    """)) {
-                ps.setInt(1, h.getPersonajeId());
-                ps.setString(2, h.getNombre());
-                ps.setInt(3, h.getNivel());
-                ps.setString(4, h.getDescripcion());
-                ps.setInt(5, h.getId());
-                return ps.executeUpdate() > 0;
-            }
+        if (!cumpleRegla(h.getPersonajeId(), h.getId())) {
+            return false;
+        }
+
+        String sql = "update habilidad set personaje_id = ?, nombre = ?, nivel = ?, descripcion = ? where id = ?";
+
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, h.getPersonajeId());
+            ps.setString(2, h.getNombre());
+            ps.setInt(3, h.getNivel());
+            ps.setString(4, h.getDescripcion());
+            ps.setInt(5, h.getId());
+            return ps.executeUpdate() > 0;
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al actualizar la habilidad: " + e.getMessage());
             return false;
         }
     }
 
     public boolean eliminar(int id) {
+        String sql = "delete from habilidad where id = ?";
+
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("DELETE FROM habilidad WHERE id = ?")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
             return ps.executeUpdate() > 0;
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.out.println("Error al eliminar la habilidad: " + e.getMessage());
             return false;
         }
     }
 
     public int contar() {
+        int total = 0;
+        String sql = "select count(*) from habilidad";
+
         try (Connection con = DatabaseManager.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM habilidad")) {
-            return rs.next() ? rs.getInt(1) : 0;
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                total = rs.getInt(1);
+            }
+
         } catch (SQLException e) {
-            e.printStackTrace();
-            return 0;
+            System.out.println("Error al contar las habilidades: " + e.getMessage());
         }
+        return total;
     }
 }
