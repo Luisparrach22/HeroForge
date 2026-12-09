@@ -23,6 +23,33 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
+
+import com.formdev.flatlaf.FlatDarkLaf;
+import com.formdev.flatlaf.FlatLaf;
+import com.formdev.flatlaf.FlatLightLaf;
+import java.awt.Toolkit;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowEvent;
+import java.io.File;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import javax.swing.ButtonGroup;
+import javax.swing.JFileChooser;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPopupMenu;
+import javax.swing.JRadioButtonMenuItem;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.UnsupportedLookAndFeelException;
+import javax.swing.filechooser.FileNameExtensionFilter;
 /**
  *
  * @author 2DAM
@@ -49,6 +76,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     private final JButton botonEditarHabilidad = new JButton();
     private final JButton botonBorrarHabilidad = new JButton();
     
+    private final JPopupMenu menuContextual = new JPopupMenu();
     
     private static final int TAM_BOTON = 32;
     /**
@@ -63,6 +91,8 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     configurarPanelPersonaje();
     configurarPestanaObjetos();    
     configurarPestanaHabilidades();
+    configurarMenus();
+    configurarMenuContextual();    
     
     
     //datos de prueba
@@ -125,6 +155,146 @@ public class VentanaPrincipal extends javax.swing.JFrame {
             detalleObjeto.mostrarObjeto(modeloObjetos.getObjeto(filaModelo));
         });
     }
+    
+    private enum Entidad { PERSONAJE, OBJETO, HABILIDAD }
+
+private Entidad entidadActiva() {
+    Component c = pestanas.getSelectedComponent();
+    if (c == pestanaPersonaje) {
+        return Entidad.PERSONAJE;
+    }
+    if (c == pestanaObjeto) {
+        return Entidad.OBJETO;
+    }
+    return Entidad.HABILIDAD;
+}
+
+private JTable tablaActiva() {
+    switch (entidadActiva()) {
+        case PERSONAJE:
+            return tablaPersonajes;
+        case OBJETO:
+            return tablaObjetos;
+        default:
+            return tablaHabilidades;
+    }
+}
+
+    private JMenuItem crearItem(String texto, ActionListener accion, KeyStroke atajo) {
+        JMenuItem item = new JMenuItem(texto);
+        item.addActionListener(accion);
+        if (atajo != null) {
+            item.setAccelerator(atajo);
+        }
+        return item;
+    }
+
+    private void configurarMenus() {
+        int ctrl = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        JMenuBar barra = new JMenuBar();
+
+        JMenu archivo = new JMenu("Archivo");
+        archivo.setMnemonic(KeyEvent.VK_A);
+        archivo.add(crearItem("Exportar CSV...", e -> exportarCsv(), null));
+        archivo.addSeparator();
+        archivo.add(crearItem("Salir", e -> salir(), KeyStroke.getKeyStroke(KeyEvent.VK_Q, ctrl)));
+        barra.add(archivo);
+
+        JMenu edicion = new JMenu("Edición");
+        edicion.setMnemonic(KeyEvent.VK_E);
+        edicion.add(crearItem("Nuevo", e -> accionNuevo(), KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl)));
+        edicion.add(crearItem("Editar", e -> editarSeleccion(), KeyStroke.getKeyStroke(KeyEvent.VK_E, ctrl)));
+        edicion.add(crearItem("Eliminar", e -> eliminarSeleccion(), KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0)));
+        edicion.addSeparator();
+        edicion.add(crearItem("Catálogos...", e -> abrirCatalogos(), null));
+        barra.add(edicion);
+
+        JMenu ver = new JMenu("Ver");
+        ver.setMnemonic(KeyEvent.VK_V);
+        JRadioButtonMenuItem claro = new JRadioButtonMenuItem("Tema claro", true);
+        JRadioButtonMenuItem oscuro = new JRadioButtonMenuItem("Tema oscuro");
+        claro.addActionListener(e -> cambiarTema(false));
+        oscuro.addActionListener(e -> cambiarTema(true));
+        ButtonGroup grupoTema = new ButtonGroup();
+        grupoTema.add(claro);
+        grupoTema.add(oscuro);
+        ver.add(claro);
+        ver.add(oscuro);
+        barra.add(ver);
+
+        JMenu ayuda = new JMenu("Ayuda");
+        ayuda.setMnemonic(KeyEvent.VK_Y);
+        ayuda.add(crearItem("Acerca de...", e -> mostrarAcercaDe(), null));
+        barra.add(ayuda);
+
+        setJMenuBar(barra); 
+
+        botonAnadirObjeto.addActionListener(e -> accionNuevo());
+        botonEditarObjeto.addActionListener(e -> editarSeleccion());
+        botonBorrarObjeto.addActionListener(e -> eliminarSeleccion());
+        botonAnadirHabilidad.addActionListener(e -> accionNuevo());
+        botonEditarHabilidad.addActionListener(e -> editarSeleccion());
+        botonBorrarHabilidad.addActionListener(e -> eliminarSeleccion());
+    }
+    private void accionNuevo() {
+    // TODO: abrir el formulario de alta de la entidad activa
+    pendiente("Nuevo: " + entidadActiva().name().toLowerCase());
+}
+
+    private void editarSeleccion() {
+        JTable tabla = tablaActiva();
+        int fila = tabla.getSelectedRow();
+        if (fila == -1) {
+            avisarSinSeleccion();
+            return;
+        }
+        int filaModelo = tabla.convertRowIndexToModel(fila);
+        // TODO abrir el formulario de edición del elemento en filaModelo
+        pendiente("Editar: " + tabla.getValueAt(fila, 0));
+    }
+
+    private void eliminarSeleccion() {
+        JTable tabla = tablaActiva();
+        int fila = tabla.getSelectedRow();
+        if (fila == -1) {
+            avisarSinSeleccion();
+            return;
+        }
+        int filaModelo = tabla.convertRowIndexToModel(fila);
+        int respuesta = JOptionPane.showConfirmDialog(this,
+                "¿Eliminar \"" + tabla.getValueAt(fila, 0) + "\"?",
+                "Confirmar eliminación", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (respuesta != JOptionPane.YES_OPTION) {
+            return;
+        }
+        // TODO: borrar en SQLite el elemento de filaModelo y recargar la tabla
+    }
+
+    private void abrirCatalogos() {
+        // TODO: diálogo para gestionar clases y rarezas
+        pendiente("Catálogos");
+    }
+
+    private void avisarSinSeleccion() {
+        JOptionPane.showMessageDialog(this, "Selecciona primero una fila de la tabla.",
+                "Sin selección", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    //Aviso temporal hasta que tengamos los formularios y los DAOS!!
+    private void pendiente(String texto) {
+        JOptionPane.showMessageDialog(this, texto + "\n(pendiente de implementar)");
+    }
+
+    private void mostrarAcercaDe() {
+        JOptionPane.showMessageDialog(this,
+                "HERO FORGE\nGestión de personajes de rol\nLa Taberna del Dado",
+                "Acerca de", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void salir() {
+        dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING));
+    }
+
 
     private void configurarPestanaHabilidades() {
         tablaHabilidades.setModel(modeloHabilidades);
@@ -167,6 +337,17 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         }
         return "?";
     }
+    
+    private void cambiarTema(boolean oscuro) {
+    try {
+        UIManager.setLookAndFeel(oscuro ? new FlatDarkLaf() : new FlatLightLaf());
+        FlatLaf.updateUI();
+        SwingUtilities.updateComponentTreeUI(menuContextual);
+    } catch (UnsupportedLookAndFeelException ex) {
+        logger.log(java.util.logging.Level.SEVERE, null, ex);
+    }
+}
+    
     private void configurarPanelPersonaje() {
     panelPersonaje.setLayout(new BorderLayout());
     panelPersonaje.add(detallePersonaje, BorderLayout.CENTER);
@@ -189,7 +370,81 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         
         
     });
+    
+    
+    
+    
+    }
+    
+    
+    private void exportarCsv() {
+    JTable tabla = tablaActiva();
+
+    JFileChooser selector = new JFileChooser();
+    selector.setFileFilter(new FileNameExtensionFilter("CSV (*.csv)", "csv"));
+    selector.setSelectedFile(new File(entidadActiva().name().toLowerCase() + "s.csv"));
+    if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+        return;
+    }
+    File archivo = selector.getSelectedFile();
+    if (!archivo.getName().toLowerCase().endsWith(".csv")) {
+        archivo = new File(archivo.getPath() + ".csv");
+    }
+    if (archivo.exists() && JOptionPane.showConfirmDialog(this,
+            "El archivo ya existe. ¿Sobrescribir?", "Exportar CSV",
+            JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+        return;
+    }
+
+    try (PrintWriter out = new PrintWriter(archivo, StandardCharsets.UTF_8)) {
+        out.write('\uFEFF'); // BOM para que Excel detecte UTF-8
+
+        StringBuilder linea = new StringBuilder();
+        for (int c = 0; c < tabla.getColumnCount(); c++) {
+            if (c > 0) {
+                linea.append(';');
+            }
+            linea.append(escaparCsv(tabla.getColumnName(c)));
+        }
+        out.println(linea);
+
+        for (int f = 0; f < tabla.getRowCount(); f++) {
+            linea.setLength(0);
+            for (int c = 0; c < tabla.getColumnCount(); c++) {
+                if (c > 0) {
+                    linea.append(';');
+                }
+                linea.append(escaparCsv(tabla.getValueAt(f, c)));
+            }
+            out.println(linea);
+        }
+    } catch (IOException ex) {
+        JOptionPane.showMessageDialog(this, "No se pudo guardar el archivo:\n" + ex.getMessage(),
+                "Error", JOptionPane.ERROR_MESSAGE);
+    }
 }
+
+    private static String escaparCsv(Object valor) {
+        String s = valor == null ? "" : valor.toString();
+        if (s.contains(";") || s.contains("\"") || s.contains("\n")) {
+            s = "\"" + s.replace("\"", "\"\"") + "\"";
+        }
+        return s;
+    }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -357,15 +612,16 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void botonAnadirPersonajeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_botonAnadirPersonajeActionPerformed
-        // TODO add your handling code here:
+        accionNuevo();
     }//GEN-LAST:event_botonAnadirPersonajeActionPerformed
 
     private void botonEditarPersonajeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_botonEditarPersonajeActionPerformed
-        // TODO add your handling code here:
+        editarSeleccion();
+
     }//GEN-LAST:event_botonEditarPersonajeActionPerformed
 
     private void botonBorrarPersonajeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_botonBorrarPersonajeActionPerformed
-        // TODO add your handling code here:
+        eliminarSeleccion();
     }//GEN-LAST:event_botonBorrarPersonajeActionPerformed
 
     /**
@@ -443,6 +699,45 @@ private void estilizarBoton(JButton boton, String archivoIcono, String tooltip) 
     boton.setMaximumSize(d);
     boton.setAlignmentX(Component.CENTER_ALIGNMENT);
 }
+
+private void configurarMenuContextual() {
+    menuContextual.add(crearItem("Editar", e -> editarSeleccion(), null));
+    menuContextual.add(crearItem("Eliminar", e -> eliminarSeleccion(), null));
+
+    MouseAdapter detector = new MouseAdapter() {
+        @Override
+        public void mousePressed(MouseEvent e) {
+            mostrarMenu(e);
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent e) {
+            mostrarMenu(e); // en algunos sistemas el popup se dispara al soltar
+        }
+
+        private void mostrarMenu(MouseEvent e) {
+            if (!e.isPopupTrigger()) {
+                return;
+            }
+            JTable tabla = (JTable) e.getComponent();
+            int fila = tabla.rowAtPoint(e.getPoint());
+            if (fila == -1) {
+                tabla.clearSelection();
+                return;
+            }
+            tabla.setRowSelectionInterval(fila, fila); // la fila pulsada pasa a ser la seleccionada
+            menuContextual.show(tabla, e.getX(), e.getY());
+        }
+    };
+
+    tablaPersonajes.addMouseListener(detector);
+    tablaObjetos.addMouseListener(detector);
+    tablaHabilidades.addMouseListener(detector);
+}
+
+
+
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton botonAnadirPersonaje;
