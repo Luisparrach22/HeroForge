@@ -47,7 +47,7 @@ public class ObjetoTableModel extends AbstractTableModel {
             case 1:
                 return o.getTipo();
             case 2:
-                return o.getRareza_id(); // later: the rarity name
+                return o.getRarezaId(); // later: the rarity name
             case 3:
                 return o.getPeso();
             default:

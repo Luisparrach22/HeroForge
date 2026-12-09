@@ -154,7 +154,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
             }
             int filaModelo = tablaHabilidades.convertRowIndexToModel(fila);
             Habilidad h = modeloHabilidades.getHabilidad(filaModelo);
-            detalleHabilidad.mostrarHabilidad(h, nombrePersonaje(h.getPersonaje_id()));
+            detalleHabilidad.mostrarHabilidad(h, nombrePersonaje(h.getPersonajeId()));
         });
     }
 

@@ -49,7 +49,7 @@ public class PersonajeTableModel extends AbstractTableModel {
                 return p.getNombre();
 
             case 1:
-                return new Clase(p.getClaseId()).getClase();
+                return p.getClaseId();
 
             case 2:
                 return p.getNivel();

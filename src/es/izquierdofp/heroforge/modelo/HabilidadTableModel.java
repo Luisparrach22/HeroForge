@@ -49,7 +49,7 @@ public class HabilidadTableModel extends AbstractTableModel {
             case 0:
                 return h.getNombre();
             case 1:
-                return nombrePersonaje.apply(h.getPersonaje_id());
+                return nombrePersonaje.apply(h.getPersonajeId());
             case 2:
                 return h.getNivel();
             default:

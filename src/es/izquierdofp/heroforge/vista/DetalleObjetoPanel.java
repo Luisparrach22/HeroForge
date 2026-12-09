@@ -58,11 +58,11 @@ public class DetalleObjetoPanel extends JPanel {
         }
         valNombre.setText(o.getNombre());
         valTipo.setText(o.getTipo());
-        valRareza.setText(String.valueOf(o.getRareza_id())); // later: the rarity name
+        valRareza.setText(String.valueOf(o.getRarezaId())); // later: the rarity name
         valPeso.setText(String.valueOf(o.getPeso()));
-        valBonusFuerza.setText(formatearBonus(o.getBonus_fuerza()));
-        valBonusAgilidad.setText(formatearBonus(o.getBonus_agilidad()));
-        valBonusInteligencia.setText(formatearBonus(o.getBonus_inteligencia()));
+        valBonusFuerza.setText(formatearBonus(o.getBonusFuerza()));
+        valBonusAgilidad.setText(formatearBonus(o.getBonusAgilidad()));
+        valBonusInteligencia.setText(formatearBonus(o.getBonusInteligencia()));
     }
 
     public void limpiar() {

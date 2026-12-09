@@ -66,7 +66,7 @@ public class DetallePersonajePanel extends JPanel {
             return;
         }
         valNombre.setText(p.getNombre());
-        valClase.setText(new Clase(p.getClaseId()).getClase());
+        valClase.setText(""+p.getClaseId());
         valNivel.setText(String.valueOf(p.getNivel()));
         valFuerza.setText(String.valueOf(p.getFuerza()));
         valAgilidad.setText(String.valueOf(p.getAgilidad()));
@@ -80,7 +80,7 @@ public class DetallePersonajePanel extends JPanel {
         modeloInventario.setRowCount(0);
         for (Inventario i : inventario) {
             modeloInventario.addRow(new Object[]{
-                i.getObjeto_id(), i.getCantidad(), i.isEquipado() ? "Sí" : "No"
+                i.getObjetoId(), i.getCantidad(), i.isEquipado() ? "Sí" : "No"
             });
         }
     }
