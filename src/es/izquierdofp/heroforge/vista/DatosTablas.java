@@ -29,6 +29,14 @@ public class DatosTablas {
         recargar();
     }
 
+    public String rarezaDeObjeto(int objetoId) {
+        for (Objeto o : objetos) {
+            if (o.getId() == objetoId) {
+                return nombreRareza(o.getRarezaId());
+            }
+        }
+        return null;
+    }
     public void recargar() {
         clases = new ClaseDAO().listar();
         rarezas = new RarezaDAO().listar();

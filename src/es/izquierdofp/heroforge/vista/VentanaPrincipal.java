@@ -121,6 +121,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     recargarTodo();
     }
 
+
     private void recargarTodo() {
         datos.recargar();
         modeloPersonajes.setPersonajes(datos.getPersonajes());
@@ -192,7 +193,10 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     private void configurarPestanaObjetos() {
         tablaObjetos.setModel(modeloObjetos);
         tablaObjetos.setAutoCreateRowSorter(true);
-
+        tablaObjetos.setModel(modeloObjetos);
+        tablaObjetos.setAutoCreateRowSorter(true);
+        aplicarRenderer(tablaObjetos, new RarezaCellRenderer(
+                fila -> datos.nombreRareza(modeloObjetos.getObjeto(fila).getRarezaId())));
         JPanel izquierda = new JPanel(new BorderLayout());
         izquierda.add(crearColumnaBotones(botonAnadirObjeto, botonEditarObjeto, botonBorrarObjeto),
                 BorderLayout.WEST);
@@ -438,10 +442,21 @@ private JTable tablaActiva() {
         dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING));
     }
 
+    private void aplicarRenderer(JTable tabla, RarezaCellRenderer renderer) {
+        for (int c = 0; c < tabla.getColumnModel().getColumnCount(); c++) {
+            tabla.getColumnModel().getColumn(c).setCellRenderer(renderer);
+        }
+    }
 
+    private enum Entidad { PERSONAJE, OBJETO, HABILIDAD, INVENTARIO }
     private void configurarPestanaInventario() {
         tablaInventario.setModel(modeloInventario);
         tablaInventario.setAutoCreateRowSorter(true);
+        tablaInventario.setModel(modeloInventario);
+        tablaInventario.setAutoCreateRowSorter(true);
+        aplicarRenderer(tablaInventario, new RarezaCellRenderer(
+                fila -> datos.rarezaDeObjeto(modeloInventario.getInventario(fila).getObjetoId()),
+                fila -> modeloInventario.getInventario(fila).isEquipado()));
 
         panelInventario.add(crearColumnaBotones(botonAnadirInventario, botonEditarInventario, botonBorrarInventario),
                 BorderLayout.WEST);
