@@ -15,6 +15,7 @@ public class Inventario {
     private int cantidad;
     private boolean equipado;
 
+    
     public Inventario() {
     }
 
