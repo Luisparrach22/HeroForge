@@ -51,14 +51,14 @@ public class DetalleObjetoPanel extends JPanel {
     }
 
     /** Shows an object. A null object clears the panel. */
-    public void mostrarObjeto(Objeto o) {
+    public void mostrarObjeto(Objeto o, String nombreRareza) {
         if (o == null) {
             limpiar();
             return;
         }
         valNombre.setText(o.getNombre());
         valTipo.setText(o.getTipo());
-        valRareza.setText(String.valueOf(o.getRarezaId())); // later: the rarity name
+        valRareza.setText(nombreRareza);
         valPeso.setText(String.valueOf(o.getPeso()));
         valBonusFuerza.setText(formatearBonus(o.getBonusFuerza()));
         valBonusAgilidad.setText(formatearBonus(o.getBonusAgilidad()));

@@ -11,12 +11,17 @@ import javax.swing.BoxLayout;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import es.izquierdofp.heroforge.modelo.PersonajeTableModel;
+import es.izquierdofp.heroforge.datos.DatabaseManager;
+import es.izquierdofp.heroforge.dao.HabilidadDAO;
+import es.izquierdofp.heroforge.dao.InventarioDAO;
+import es.izquierdofp.heroforge.dao.ObjetoDAO;
+import es.izquierdofp.heroforge.modelo.InventarioTableModel;
+import es.izquierdofp.heroforge.dao.PersonajeDAO;
 import javax.swing.ImageIcon;
 import es.izquierdofp.heroforge.modelo.Personaje;
 import java.awt.BorderLayout;
 import java.util.ArrayList;
 import es.izquierdofp.heroforge.modelo.Habilidad;
-import es.izquierdofp.heroforge.modelo.HabilidadTableModel;
 import es.izquierdofp.heroforge.modelo.Objeto;
 import es.izquierdofp.heroforge.modelo.ObjetoTableModel;
 import javax.swing.JPanel;
@@ -38,7 +43,14 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import javax.swing.ButtonGroup;
+import java.util.regex.Pattern;
 import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JTextField;
+import javax.swing.RowFilter;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.TableRowSorter;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
@@ -57,24 +69,26 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 public class VentanaPrincipal extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(VentanaPrincipal.class.getName());
-    private final PersonajeTableModel modeloPersonajes = new PersonajeTableModel();
+    private final DatosTablas datos = new DatosTablas();
+    private final BarraEstado barraEstado = new BarraEstado();
+
+    private final PersonajeTableModel modeloPersonajes = new PersonajeTableModel(datos::nombreClase);
     private final DetallePersonajePanel detallePersonaje = new DetallePersonajePanel();
     
-    private final ObjetoTableModel modeloObjetos = new ObjetoTableModel();
-    private final HabilidadTableModel modeloHabilidades = new HabilidadTableModel(this::nombrePersonaje);
+    private final ObjetoTableModel modeloObjetos = new ObjetoTableModel(datos::nombreRareza);
+    private final InventarioTableModel modeloInventario = new InventarioTableModel(datos::nombrePersonaje, datos::nombreObjeto);
 
     private final DetalleObjetoPanel detalleObjeto = new DetalleObjetoPanel();
-    private final DetalleHabilidadPanel detalleHabilidad = new DetalleHabilidadPanel();
 
-    private final JTable tablaHabilidades = new JTable();
-    private final JPanel panelHabilidad = new JPanel();
+    private final JTable tablaInventario = new JTable();
+    private final JPanel panelInventario = new JPanel(new BorderLayout());
     
     private final JButton botonAnadirObjeto = new JButton();
     private final JButton botonEditarObjeto = new JButton();
     private final JButton botonBorrarObjeto = new JButton();
-    private final JButton botonAnadirHabilidad = new JButton();
-    private final JButton botonEditarHabilidad = new JButton();
-    private final JButton botonBorrarHabilidad = new JButton();
+    private final JButton botonAnadirInventario = new JButton();
+    private final JButton botonEditarInventario = new JButton();
+    private final JButton botonBorrarInventario = new JButton();
     
     private final JPopupMenu menuContextual = new JPopupMenu();
     
@@ -89,28 +103,119 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     tablaPersonajes.setModel(modeloPersonajes);
     tablaPersonajes.setAutoCreateRowSorter(true);
     configurarPanelPersonaje();
+    pestanaPersonaje.setOrientation(JSplitPane.VERTICAL_SPLIT);
+    configurarBotonesHabilidad();
+    jSplitPane1.setRightComponent(crearBusqueda(tablaPersonajes, jScrollPane2));
     configurarPestanaObjetos();    
-    configurarPestanaHabilidades();
+    configurarPestanaInventario();
     configurarMenus();
-    configurarMenuContextual();    
-    
-    
-    //datos de prueba
-    modeloPersonajes.setPersonajes(java.util.List.of(
-    new Personaje(1, "Thorin", 1, 5, 16, 10, 8),
-    new Personaje(2, "Paquita", 2, 3, 8, 15, 14)
-    ));
-    modeloObjetos.setObjetos(java.util.List.of(
-        new Objeto(1, "Espada larga", "Arma", 2, 5, 3, 0, 0),
-        new Objeto(2, "Capa élfica", "Armadura", 3, 2, 0, 4, 1),
-        new Objeto(3, "Bastón arcano", "Arma", 4, 3, 0, 0, 5)
-    ));
-    modeloHabilidades.setHabilidades(java.util.List.of(
-        new Habilidad(1, 1, "Golpe fuerte", 2, "Ataque cuerpo a cuerpo."),
-        new Habilidad(2, 2, "Bola de fuego", 3, "Daño de área a distancia.")
-    ));
-    
-    
+    configurarMenuContextual();
+    panelSur.add(barraEstado);
+    recargarTodo();
+    }
+
+    private void recargarTodo() {
+        datos.recargar();
+        modeloPersonajes.setPersonajes(datos.getPersonajes());
+        modeloObjetos.setObjetos(datos.getObjetos());
+        modeloInventario.setInventario(datos.getInventario());
+        barraEstado.actualizar(personajeSeleccionado());
+    }
+
+    private JPanel crearBusqueda(JTable tabla, JScrollPane scroll) {
+        JTextField campo = new JTextField();
+        campo.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                filtrar(tabla, campo.getText());
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                filtrar(tabla, campo.getText());
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                filtrar(tabla, campo.getText());
+            }
+        });
+
+        JPanel barra = new JPanel(new BorderLayout(5, 0));
+        barra.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        barra.add(new JLabel("Buscar:"), BorderLayout.WEST);
+        barra.add(campo, BorderLayout.CENTER);
+
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(barra, BorderLayout.NORTH);
+        panel.add(scroll, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void filtrar(JTable tabla, String texto) {
+        TableRowSorter<?> sorter = (TableRowSorter<?>) tabla.getRowSorter();
+        sorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(texto)));
+    }
+
+    private void mostrarDetalle(Personaje p) {
+        detallePersonaje.mostrarPersonaje(p, datos.nombreClase(p.getClaseId()), datos.getHabilidades(p.getId()),
+                datos.getInventario(p.getId()), datos::nombreObjeto);
+        barraEstado.actualizar(p);
+    }
+
+    private void configurarBotonesHabilidad() {
+        detallePersonaje.getBotonAnadirHabilidad().addActionListener(e -> anadirHabilidad());
+        detallePersonaje.getBotonEditarHabilidad().addActionListener(e -> editarHabilidad());
+        detallePersonaje.getBotonBorrarHabilidad().addActionListener(e -> borrarHabilidad());
+    }
+
+    private void anadirHabilidad() {
+        Personaje p = personajeSeleccionado();
+        if (p == null) {
+            avisarSinSeleccion();
+            return;
+        }
+        DialogoHabilidad dh = new DialogoHabilidad(this, p.getId());
+        dh.setVisible(true);
+        if (dh.isGuardado()) {
+            mostrarDetalle(p);
+        }
+    }
+
+    private void editarHabilidad() {
+        Habilidad h = detallePersonaje.getHabilidadSeleccionada();
+        if (h == null) {
+            avisarSinSeleccion();
+            return;
+        }
+        DialogoHabilidad dh = new DialogoHabilidad(this, h);
+        dh.setVisible(true);
+        if (dh.isGuardado()) {
+            mostrarDetalle(personajeSeleccionado());
+        }
+    }
+
+    private void borrarHabilidad() {
+        Habilidad h = detallePersonaje.getHabilidadSeleccionada();
+        if (h == null) {
+            avisarSinSeleccion();
+            return;
+        }
+        if (!Mensajes.confirmarBorrado(this, "la habilidad " + h.getNombre())) {
+            return;
+        }
+        if (!new HabilidadDAO().eliminar(h.getId())) {
+            Mensajes.error(this, "No se ha podido borrar");
+        }
+        mostrarDetalle(personajeSeleccionado());
+    }
+
+    private Personaje personajeSeleccionado() {
+        int fila = tablaPersonajes.getSelectedRow();
+        if (fila == -1) {
+            return null;
+        }
+        return modeloPersonajes.getPersonaje(tablaPersonajes.convertRowIndexToModel(fila));
     }
     private JPanel crearColumnaBotones(JButton anadir, JButton editar, JButton borrar) {
     estilizarBoton(anadir, "addIcon24.png", "Añadir");
@@ -136,7 +241,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         JPanel izquierda = new JPanel(new BorderLayout());
         izquierda.add(crearColumnaBotones(botonAnadirObjeto, botonEditarObjeto, botonBorrarObjeto),
                 BorderLayout.WEST);
-        izquierda.add(jScrollPane4, BorderLayout.CENTER);
+        izquierda.add(crearBusqueda(tablaObjetos, jScrollPane4), BorderLayout.CENTER);
         pestanaObjeto.setLeftComponent(izquierda);
 
         panelObjeto.setLayout(new BorderLayout());
@@ -152,11 +257,12 @@ public class VentanaPrincipal extends javax.swing.JFrame {
                 return;
             }
             int filaModelo = tablaObjetos.convertRowIndexToModel(fila);
-            detalleObjeto.mostrarObjeto(modeloObjetos.getObjeto(filaModelo));
+            Objeto o = modeloObjetos.getObjeto(filaModelo);
+            detalleObjeto.mostrarObjeto(o, datos.nombreRareza(o.getRarezaId()));
         });
     }
     
-    private enum Entidad { PERSONAJE, OBJETO, HABILIDAD }
+    private enum Entidad { PERSONAJE, OBJETO, INVENTARIO }
 
 private Entidad entidadActiva() {
     Component c = pestanas.getSelectedComponent();
@@ -166,7 +272,7 @@ private Entidad entidadActiva() {
     if (c == pestanaObjeto) {
         return Entidad.OBJETO;
     }
-    return Entidad.HABILIDAD;
+    return Entidad.INVENTARIO;
 }
 
 private JTable tablaActiva() {
@@ -176,7 +282,7 @@ private JTable tablaActiva() {
         case OBJETO:
             return tablaObjetos;
         default:
-            return tablaHabilidades;
+            return tablaInventario;
     }
 }
 
@@ -232,14 +338,31 @@ private JTable tablaActiva() {
         botonAnadirObjeto.addActionListener(e -> accionNuevo());
         botonEditarObjeto.addActionListener(e -> editarSeleccion());
         botonBorrarObjeto.addActionListener(e -> eliminarSeleccion());
-        botonAnadirHabilidad.addActionListener(e -> accionNuevo());
-        botonEditarHabilidad.addActionListener(e -> editarSeleccion());
-        botonBorrarHabilidad.addActionListener(e -> eliminarSeleccion());
     }
     private void accionNuevo() {
-    // TODO: abrir el formulario de alta de la entidad activa
-    pendiente("Nuevo: " + entidadActiva().name().toLowerCase());
-}
+        switch (entidadActiva()) {
+            case PERSONAJE:
+                DialogoPersonaje dp = new DialogoPersonaje(this, null);
+                dp.setVisible(true);
+                if (dp.isGuardado()) {
+                    recargarTodo();
+                }
+                break;
+            case OBJETO:
+                DialogoObjeto dobj = new DialogoObjeto(this, null);
+                dobj.setVisible(true);
+                if (dobj.isGuardado()) {
+                    recargarTodo();
+                }
+                break;
+            default:
+                DialogoInventario di = new DialogoInventario(this, null);
+                di.setVisible(true);
+                if (di.isGuardado()) {
+                    recargarTodo();
+                }
+        }
+    }
 
     private void editarSeleccion() {
         JTable tabla = tablaActiva();
@@ -249,8 +372,28 @@ private JTable tablaActiva() {
             return;
         }
         int filaModelo = tabla.convertRowIndexToModel(fila);
-        // TODO abrir el formulario de edición del elemento en filaModelo
-        pendiente("Editar: " + tabla.getValueAt(fila, 0));
+        switch (entidadActiva()) {
+            case PERSONAJE:
+                DialogoPersonaje dp = new DialogoPersonaje(this, modeloPersonajes.getPersonaje(filaModelo));
+                dp.setVisible(true);
+                if (dp.isGuardado()) {
+                    recargarTodo();
+                }
+                break;
+            case OBJETO:
+                DialogoObjeto dobj = new DialogoObjeto(this, modeloObjetos.getObjeto(filaModelo));
+                dobj.setVisible(true);
+                if (dobj.isGuardado()) {
+                    recargarTodo();
+                }
+                break;
+            default:
+                DialogoInventario di = new DialogoInventario(this, modeloInventario.getInventario(filaModelo));
+                di.setVisible(true);
+                if (di.isGuardado()) {
+                    recargarTodo();
+                }
+        }
     }
 
     private void eliminarSeleccion() {
@@ -261,18 +404,38 @@ private JTable tablaActiva() {
             return;
         }
         int filaModelo = tabla.convertRowIndexToModel(fila);
-        int respuesta = JOptionPane.showConfirmDialog(this,
-                "¿Eliminar \"" + tabla.getValueAt(fila, 0) + "\"?",
+        String texto = "¿Eliminar \"" + tabla.getValueAt(fila, 0) + "\"?";
+        if (entidadActiva() == Entidad.INVENTARIO) {
+            texto = "¿Quitar \"" + tabla.getValueAt(fila, 1) + "\" del inventario de \"" + tabla.getValueAt(fila, 0) + "\"?";
+        }
+        int respuesta = JOptionPane.showConfirmDialog(this, texto,
                 "Confirmar eliminación", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (respuesta != JOptionPane.YES_OPTION) {
             return;
         }
-        // TODO: borrar en SQLite el elemento de filaModelo y recargar la tabla
+        boolean ok;
+        switch (entidadActiva()) {
+            case PERSONAJE:
+                ok = new PersonajeDAO().eliminar(modeloPersonajes.getPersonaje(filaModelo).getId());
+                break;
+            case OBJETO:
+                ok = new ObjetoDAO().eliminar(modeloObjetos.getObjeto(filaModelo).getId());
+                break;
+            default:
+                ok = new InventarioDAO().eliminar(modeloInventario.getInventario(filaModelo).getId());
+        }
+        if (!ok) {
+            Mensajes.error(this, "No se ha podido borrar");
+        }
+        recargarTodo();
     }
 
     private void abrirCatalogos() {
-        // TODO: diálogo para gestionar clases y rarezas
-        pendiente("Catálogos");
+        DialogoCatalogos dc = new DialogoCatalogos(this);
+        dc.setVisible(true);
+        if (dc.isModificado()) {
+            recargarTodo();
+        }
     }
 
     private void avisarSinSeleccion() {
@@ -296,49 +459,21 @@ private JTable tablaActiva() {
     }
 
 
-    private void configurarPestanaHabilidades() {
-        tablaHabilidades.setModel(modeloHabilidades);
-        tablaHabilidades.setAutoCreateRowSorter(true);
+private void configurarPestanaInventario() {
+        tablaInventario.setModel(modeloInventario);
+        tablaInventario.setAutoCreateRowSorter(true);
 
-        JPanel izquierda = new JPanel(new BorderLayout());
-        izquierda.add(crearColumnaBotones(botonAnadirHabilidad, botonEditarHabilidad, botonBorrarHabilidad),
+        panelInventario.add(crearColumnaBotones(botonAnadirInventario, botonEditarInventario, botonBorrarInventario),
                 BorderLayout.WEST);
-        izquierda.add(new JScrollPane(tablaHabilidades), BorderLayout.CENTER);
+        panelInventario.add(new JScrollPane(tablaInventario), BorderLayout.CENTER);
+        pestanas.addTab("Inventario", panelInventario);
 
-        panelHabilidad.setLayout(new BorderLayout());
-        panelHabilidad.add(detalleHabilidad, BorderLayout.CENTER);
-
-        JSplitPane division = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
-                izquierda, new JScrollPane(panelHabilidad));
-        division.setResizeWeight(0.5);
-        pestanas.addTab("Habilidades", division);
-
-        tablaHabilidades.getSelectionModel().addListSelectionListener(e -> {
-            if (e.getValueIsAdjusting()) {
-                return;
-            }
-            int fila = tablaHabilidades.getSelectedRow();
-            if (fila == -1) {
-                detalleHabilidad.limpiar();
-                return;
-            }
-            int filaModelo = tablaHabilidades.convertRowIndexToModel(fila);
-            Habilidad h = modeloHabilidades.getHabilidad(filaModelo);
-            detalleHabilidad.mostrarHabilidad(h, nombrePersonaje(h.getPersonajeId()));
-        });
+        botonAnadirInventario.addActionListener(e -> accionNuevo());
+        botonEditarInventario.addActionListener(e -> editarSeleccion());
+        botonBorrarInventario.addActionListener(e -> eliminarSeleccion());
     }
 
-    private String nombrePersonaje(int personajeId) {
-        for (int i = 0; i < modeloPersonajes.getRowCount(); i++) {
-            Personaje p = modeloPersonajes.getPersonaje(i);
-            if (p.getId() == personajeId) {
-                return p.getNombre();
-            }
-        }
-        return "?";
-    }
-    
-    private void cambiarTema(boolean oscuro) {
+private void cambiarTema(boolean oscuro) {
     try {
         UIManager.setLookAndFeel(oscuro ? new FlatDarkLaf() : new FlatLightLaf());
         FlatLaf.updateUI();
@@ -359,6 +494,7 @@ private JTable tablaActiva() {
         int fila = tablaPersonajes.getSelectedRow();
         if (fila == -1) {
             detallePersonaje.limpiar();
+            barraEstado.actualizar(null);
             return;
         }
         
@@ -366,9 +502,7 @@ private JTable tablaActiva() {
         Personaje p = modeloPersonajes.getPersonaje(filaModelo);
 
         
-        detallePersonaje.mostrarPersonaje(p, new ArrayList<>(), new ArrayList<>());
-        
-        
+        mostrarDetalle(p);
     });
     
     
@@ -628,22 +762,9 @@ private JTable tablaActiva() {
      * @param args the command line arguments
      */
     public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
-            logger.log(java.util.logging.Level.SEVERE, null, ex);
-        }
-        //</editor-fold>
+        FlatLightLaf.setup();
+
+        DatabaseManager.inicializar();
 
         /* Create and display the form */
         java.awt.EventQueue.invokeLater(() -> new VentanaPrincipal().setVisible(true));
@@ -732,7 +853,7 @@ private void configurarMenuContextual() {
 
     tablaPersonajes.addMouseListener(detector);
     tablaObjetos.addMouseListener(detector);
-    tablaHabilidades.addMouseListener(detector);
+    tablaInventario.addMouseListener(detector);
 }
 
 

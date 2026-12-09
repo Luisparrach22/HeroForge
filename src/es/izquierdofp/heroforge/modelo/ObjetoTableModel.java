@@ -6,6 +6,7 @@ package es.izquierdofp.heroforge.modelo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
 import javax.swing.table.AbstractTableModel;
 
 /**
@@ -15,7 +16,12 @@ import javax.swing.table.AbstractTableModel;
 public class ObjetoTableModel extends AbstractTableModel {
 
     private final String[] columnas = {"Nombre", "Tipo", "Rareza", "Peso"};
+    private final IntFunction<String> nombreRareza;
     private List<Objeto> objetos = new ArrayList<>();
+
+    public ObjetoTableModel(IntFunction<String> nombreRareza) {
+        this.nombreRareza = nombreRareza;
+    }
 
     @Override
     public int getRowCount() {
@@ -34,8 +40,7 @@ public class ObjetoTableModel extends AbstractTableModel {
 
     @Override
     public Class<?> getColumnClass(int columna) {
-        // So "Rareza" and "Peso" sort as numbers
-        return columna >= 2 ? Integer.class : String.class;
+        return columna == 3 ? Double.class : String.class;
     }
 
     @Override
@@ -47,7 +52,7 @@ public class ObjetoTableModel extends AbstractTableModel {
             case 1:
                 return o.getTipo();
             case 2:
-                return o.getRarezaId(); // later: the rarity name
+                return nombreRareza.apply(o.getRarezaId());
             case 3:
                 return o.getPeso();
             default:

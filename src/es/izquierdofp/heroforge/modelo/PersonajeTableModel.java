@@ -6,6 +6,7 @@ package es.izquierdofp.heroforge.modelo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
 import javax.swing.table.AbstractTableModel;
 
 /**
@@ -18,9 +19,11 @@ public class PersonajeTableModel extends AbstractTableModel {
         "Nombre", "Clase", "Nivel"
     };
 
+    private final IntFunction<String> nombreClase;
     private List<Personaje> personajes;
 
-    public PersonajeTableModel() {
+    public PersonajeTableModel(IntFunction<String> nombreClase) {
+        this.nombreClase = nombreClase;
         this.personajes = new ArrayList<>();
     }
 
@@ -40,6 +43,11 @@ public class PersonajeTableModel extends AbstractTableModel {
     }
 
     @Override
+    public Class<?> getColumnClass(int columna) {
+        return columna == 2 ? Integer.class : String.class;
+    }
+
+    @Override
     public Object getValueAt(int fila, int columna) {
 
         Personaje p = personajes.get(fila);
@@ -49,7 +57,7 @@ public class PersonajeTableModel extends AbstractTableModel {
                 return p.getNombre();
 
             case 1:
-                return p.getClaseId();
+                return nombreClase.apply(p.getClaseId());
 
             case 2:
                 return p.getNivel();
