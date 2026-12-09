@@ -50,17 +50,8 @@ public class DialogoHabilidad extends JDialog {
         setLocationRelativeTo(padre);
     }
 
-    public DialogoHabilidad(Window padre, int personajeId) {
-        this(padre, null);
-        for (int i = 0; i < cmbPersonaje.getItemCount(); i++) {
-            if (cmbPersonaje.getItemAt(i).getId() == personajeId) {
-                cmbPersonaje.setSelectedIndex(i);
-            }
-        }
-    }
-
     public boolean isGuardado() {
-        return guardado; // B2: si es true hay que recargar las tablas
+        return guardado;
     }
 
     private void initComponentes() {
