@@ -10,15 +10,19 @@ package es.izquierdofp.heroforge.modelo;
  */
 public class Inventario {
     private int id;
-    private int personaje_id;
-    private int objeto_id;
+    private int personajeId;
+    private int objetoId;
     private int cantidad;
     private boolean equipado;
 
-    public Inventario(int id, int personaje_id, int objeto_id, int cantidad, boolean equipado) {
+    
+    public Inventario() {
+    }
+
+    public Inventario(int id, int personajeId, int objetoId, int cantidad, boolean equipado) {
         this.id = id;
-        this.personaje_id = personaje_id;
-        this.objeto_id = objeto_id;
+        this.personajeId = personajeId;
+        this.objetoId = objetoId;
         this.cantidad = cantidad;
         this.equipado = equipado;
     }
@@ -31,20 +35,20 @@ public class Inventario {
         this.id = id;
     }
 
-    public int getPersonaje_id() {
-        return personaje_id;
+    public int getPersonajeId() {
+        return personajeId;
     }
 
-    public void setPersonaje_id(int personaje_id) {
-        this.personaje_id = personaje_id;
+    public void setPersonajeId(int personajeId) {
+        this.personajeId = personajeId;
     }
 
-    public int getObjeto_id() {
-        return objeto_id;
+    public int getObjetoId() {
+        return objetoId;
     }
 
-    public void setObjeto_id(int objeto_id) {
-        this.objeto_id = objeto_id;
+    public void setObjetoId(int objetoId) {
+        this.objetoId = objetoId;
     }
 
     public int getCantidad() {
@@ -62,6 +66,4 @@ public class Inventario {
     public void setEquipado(boolean equipado) {
         this.equipado = equipado;
     }
-    
-    
 }
