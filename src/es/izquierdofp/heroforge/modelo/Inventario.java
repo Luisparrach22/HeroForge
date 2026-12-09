@@ -13,9 +13,9 @@ public class Inventario {
     private int personaje_id;
     private int objeto_id;
     private int cantidad;
-    private int equipado;
+    private boolean equipado;
 
-    public Inventario(int id, int personaje_id, int objeto_id, int cantidad, int equipado) {
+    public Inventario(int id, int personaje_id, int objeto_id, int cantidad, boolean equipado) {
         this.id = id;
         this.personaje_id = personaje_id;
         this.objeto_id = objeto_id;
@@ -55,11 +55,11 @@ public class Inventario {
         this.cantidad = cantidad;
     }
 
-    public int getEquipado() {
+    public boolean isEquipado() {
         return equipado;
     }
 
-    public void setEquipado(int equipado) {
+    public void setEquipado(boolean equipado) {
         this.equipado = equipado;
     }
     

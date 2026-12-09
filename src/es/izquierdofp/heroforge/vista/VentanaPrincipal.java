@@ -15,7 +15,14 @@ import javax.swing.ImageIcon;
 import es.izquierdofp.heroforge.modelo.Personaje;
 import java.awt.BorderLayout;
 import java.util.ArrayList;
-
+import es.izquierdofp.heroforge.modelo.Habilidad;
+import es.izquierdofp.heroforge.modelo.HabilidadTableModel;
+import es.izquierdofp.heroforge.modelo.Objeto;
+import es.izquierdofp.heroforge.modelo.ObjetoTableModel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTable;
 /**
  *
  * @author 2DAM
@@ -25,6 +32,24 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(VentanaPrincipal.class.getName());
     private final PersonajeTableModel modeloPersonajes = new PersonajeTableModel();
     private final DetallePersonajePanel detallePersonaje = new DetallePersonajePanel();
+    
+    private final ObjetoTableModel modeloObjetos = new ObjetoTableModel();
+    private final HabilidadTableModel modeloHabilidades = new HabilidadTableModel(this::nombrePersonaje);
+
+    private final DetalleObjetoPanel detalleObjeto = new DetalleObjetoPanel();
+    private final DetalleHabilidadPanel detalleHabilidad = new DetalleHabilidadPanel();
+
+    private final JTable tablaHabilidades = new JTable();
+    private final JPanel panelHabilidad = new JPanel();
+    
+    private final JButton botonAnadirObjeto = new JButton();
+    private final JButton botonEditarObjeto = new JButton();
+    private final JButton botonBorrarObjeto = new JButton();
+    private final JButton botonAnadirHabilidad = new JButton();
+    private final JButton botonEditarHabilidad = new JButton();
+    private final JButton botonBorrarHabilidad = new JButton();
+    
+    
     private static final int TAM_BOTON = 32;
     /**
      * Creates new form VentanaPrincipal
@@ -36,15 +61,111 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     tablaPersonajes.setModel(modeloPersonajes);
     tablaPersonajes.setAutoCreateRowSorter(true);
     configurarPanelPersonaje();
+    configurarPestanaObjetos();    
+    configurarPestanaHabilidades();
     
-    /*
+    
     //datos de prueba
     modeloPersonajes.setPersonajes(java.util.List.of(
     new Personaje(1, "Thorin", 1, 5, 16, 10, 8),
     new Personaje(2, "Paquita", 2, 3, 8, 15, 14)
     ));
-    */
+    modeloObjetos.setObjetos(java.util.List.of(
+        new Objeto(1, "Espada larga", "Arma", 2, 5, 3, 0, 0),
+        new Objeto(2, "Capa élfica", "Armadura", 3, 2, 0, 4, 1),
+        new Objeto(3, "Bastón arcano", "Arma", 4, 3, 0, 0, 5)
+    ));
+    modeloHabilidades.setHabilidades(java.util.List.of(
+        new Habilidad(1, 1, "Golpe fuerte", 2, "Ataque cuerpo a cuerpo."),
+        new Habilidad(2, 2, "Bola de fuego", 3, "Daño de área a distancia.")
+    ));
     
+    
+    }
+    private JPanel crearColumnaBotones(JButton anadir, JButton editar, JButton borrar) {
+    estilizarBoton(anadir, "addIcon24.png", "Añadir");
+    estilizarBoton(editar, "editIcon24.png", "Editar");
+    estilizarBoton(borrar, "deleteIcon24.png", "Borrar");
+
+    JPanel columna = new JPanel();
+    columna.setLayout(new BoxLayout(columna, BoxLayout.Y_AXIS));
+    columna.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+    columna.add(anadir);
+    columna.add(Box.createVerticalStrut(5));
+    columna.add(editar);
+    columna.add(Box.createVerticalStrut(5));
+    columna.add(borrar);
+    columna.add(Box.createVerticalGlue());
+    return columna;
+}
+
+    private void configurarPestanaObjetos() {
+        tablaObjetos.setModel(modeloObjetos);
+        tablaObjetos.setAutoCreateRowSorter(true);
+
+        JPanel izquierda = new JPanel(new BorderLayout());
+        izquierda.add(crearColumnaBotones(botonAnadirObjeto, botonEditarObjeto, botonBorrarObjeto),
+                BorderLayout.WEST);
+        izquierda.add(jScrollPane4, BorderLayout.CENTER);
+        pestanaObjeto.setLeftComponent(izquierda);
+
+        panelObjeto.setLayout(new BorderLayout());
+        panelObjeto.add(detalleObjeto, BorderLayout.CENTER);
+
+        tablaObjetos.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting()) {
+                return;
+            }
+            int fila = tablaObjetos.getSelectedRow();
+            if (fila == -1) {
+                detalleObjeto.limpiar();
+                return;
+            }
+            int filaModelo = tablaObjetos.convertRowIndexToModel(fila);
+            detalleObjeto.mostrarObjeto(modeloObjetos.getObjeto(filaModelo));
+        });
+    }
+
+    private void configurarPestanaHabilidades() {
+        tablaHabilidades.setModel(modeloHabilidades);
+        tablaHabilidades.setAutoCreateRowSorter(true);
+
+        JPanel izquierda = new JPanel(new BorderLayout());
+        izquierda.add(crearColumnaBotones(botonAnadirHabilidad, botonEditarHabilidad, botonBorrarHabilidad),
+                BorderLayout.WEST);
+        izquierda.add(new JScrollPane(tablaHabilidades), BorderLayout.CENTER);
+
+        panelHabilidad.setLayout(new BorderLayout());
+        panelHabilidad.add(detalleHabilidad, BorderLayout.CENTER);
+
+        JSplitPane division = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
+                izquierda, new JScrollPane(panelHabilidad));
+        division.setResizeWeight(0.5);
+        pestanas.addTab("Habilidades", division);
+
+        tablaHabilidades.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting()) {
+                return;
+            }
+            int fila = tablaHabilidades.getSelectedRow();
+            if (fila == -1) {
+                detalleHabilidad.limpiar();
+                return;
+            }
+            int filaModelo = tablaHabilidades.convertRowIndexToModel(fila);
+            Habilidad h = modeloHabilidades.getHabilidad(filaModelo);
+            detalleHabilidad.mostrarHabilidad(h, nombrePersonaje(h.getPersonaje_id()));
+        });
+    }
+
+    private String nombrePersonaje(int personajeId) {
+        for (int i = 0; i < modeloPersonajes.getRowCount(); i++) {
+            Personaje p = modeloPersonajes.getPersonaje(i);
+            if (p.getId() == personajeId) {
+                return p.getNombre();
+            }
+        }
+        return "?";
     }
     private void configurarPanelPersonaje() {
     panelPersonaje.setLayout(new BorderLayout());
@@ -282,8 +403,8 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
     
     estilizarBoton(botonAnadirPersonaje, "addIcon24.png",        "Añadir personaje");
-    estilizarBoton(botonEditarPersonaje, "deleteIcon24.png",   "Editar personaje");  
-    estilizarBoton(botonBorrarPersonaje, "editIcon24.png",   "Borrar personaje");  
+    estilizarBoton(botonEditarPersonaje, "editIcon24.png",   "Editar personaje");  
+    estilizarBoton(botonBorrarPersonaje, "deleteIcon24.png",   "Borrar personaje");  
 
     
     jPanel2.add(botonAnadirPersonaje);

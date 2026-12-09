@@ -33,7 +33,7 @@ public class DetallePersonajePanel extends JPanel {
     private final JLabel valInteligencia = new JLabel("-");
 
     private final DefaultTableModel modeloHabilidades =
-            crearModelo("Habilidad", "Nivel", "Descripción");
+            crearModelo("Habilidad", "Nivel");
     private final DefaultTableModel modeloInventario =
             crearModelo("Objeto (id)", "Cantidad", "Equipado");
 
@@ -80,7 +80,7 @@ public class DetallePersonajePanel extends JPanel {
         modeloInventario.setRowCount(0);
         for (Inventario i : inventario) {
             modeloInventario.addRow(new Object[]{
-                i.getObjeto_id(), i.getCantidad(), i.getEquipado() == 1 ? "Sí" : "No"
+                i.getObjeto_id(), i.getCantidad(), i.isEquipado() ? "Sí" : "No"
             });
         }
     }
