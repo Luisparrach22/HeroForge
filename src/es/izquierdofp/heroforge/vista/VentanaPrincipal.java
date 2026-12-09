@@ -12,7 +12,9 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import es.izquierdofp.heroforge.modelo.PersonajeTableModel;
 import javax.swing.ImageIcon;
-
+import es.izquierdofp.heroforge.modelo.Personaje;
+import java.awt.BorderLayout;
+import java.util.ArrayList;
 
 /**
  *
@@ -22,18 +24,51 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(VentanaPrincipal.class.getName());
     private final PersonajeTableModel modeloPersonajes = new PersonajeTableModel();
+    private final DetallePersonajePanel detallePersonaje = new DetallePersonajePanel();
     private static final int TAM_BOTON = 32;
     /**
      * Creates new form VentanaPrincipal
      */
     public VentanaPrincipal() {
         
-        initComponents();
-        configurarBotonesPersonaje();
-        tablaPersonajes.setModel(modeloPersonajes);
-        tablaPersonajes.setAutoCreateRowSorter(true);
+    initComponents();
+    configurarBotonesPersonaje();
+    tablaPersonajes.setModel(modeloPersonajes);
+    tablaPersonajes.setAutoCreateRowSorter(true);
+    configurarPanelPersonaje();
+    
+    /*
+    //datos de prueba
+    modeloPersonajes.setPersonajes(java.util.List.of(
+    new Personaje(1, "Thorin", 1, 5, 16, 10, 8),
+    new Personaje(2, "Paquita", 2, 3, 8, 15, 14)
+    ));
+    */
+    
     }
+    private void configurarPanelPersonaje() {
+    panelPersonaje.setLayout(new BorderLayout());
+    panelPersonaje.add(detallePersonaje, BorderLayout.CENTER);
 
+    tablaPersonajes.getSelectionModel().addListSelectionListener(e -> {
+        if (e.getValueIsAdjusting()) {
+            return; 
+        }
+        int fila = tablaPersonajes.getSelectedRow();
+        if (fila == -1) {
+            detallePersonaje.limpiar();
+            return;
+        }
+        
+        int filaModelo = tablaPersonajes.convertRowIndexToModel(fila);
+        Personaje p = modeloPersonajes.getPersonaje(filaModelo);
+
+        
+        detallePersonaje.mostrarPersonaje(p, new ArrayList<>(), new ArrayList<>());
+        
+        
+    });
+}
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
