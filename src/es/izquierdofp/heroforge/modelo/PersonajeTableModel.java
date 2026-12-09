@@ -15,7 +15,7 @@ import javax.swing.table.AbstractTableModel;
 public class PersonajeTableModel extends AbstractTableModel {
 
     private final String[] columnas = {
-        "Name", "Class", "Level"
+        "Nombre", "Clase", "Nivel"
     };
 
     private List<Personaje> personajes;

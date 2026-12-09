@@ -3,8 +3,16 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package es.izquierdofp.heroforge.vista;
-
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Insets;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import es.izquierdofp.heroforge.modelo.PersonajeTableModel;
+import javax.swing.ImageIcon;
+
 
 /**
  *
@@ -14,12 +22,14 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(VentanaPrincipal.class.getName());
     private final PersonajeTableModel modeloPersonajes = new PersonajeTableModel();
+    private static final int TAM_BOTON = 32;
     /**
      * Creates new form VentanaPrincipal
      */
     public VentanaPrincipal() {
         
         initComponents();
+        configurarBotonesPersonaje();
         tablaPersonajes.setModel(modeloPersonajes);
         tablaPersonajes.setAutoCreateRowSorter(true);
     }
@@ -41,21 +51,15 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         lblClub = new javax.swing.JLabel();
         pestanas = new javax.swing.JTabbedPane();
         pestanaPersonaje = new javax.swing.JSplitPane();
+        jSplitPane1 = new javax.swing.JSplitPane();
         jScrollPane2 = new javax.swing.JScrollPane();
         tablaPersonajes = new javax.swing.JTable();
+        jPanel2 = new javax.swing.JPanel();
+        botonAnadirPersonaje = new javax.swing.JButton();
+        botonEditarPersonaje = new javax.swing.JButton();
+        botonBorrarPersonaje = new javax.swing.JButton();
         jScrollPane3 = new javax.swing.JScrollPane();
         panelPersonaje = new javax.swing.JPanel();
-        jPanel1 = new javax.swing.JPanel();
-        jLabel1 = new javax.swing.JLabel();
-        jLabel2 = new javax.swing.JLabel();
-        jLabel3 = new javax.swing.JLabel();
-        jLabel4 = new javax.swing.JLabel();
-        jLabel5 = new javax.swing.JLabel();
-        jLabel7 = new javax.swing.JLabel();
-        jLabel8 = new javax.swing.JLabel();
-        jLabel9 = new javax.swing.JLabel();
-        jLabel10 = new javax.swing.JLabel();
-        jLabel11 = new javax.swing.JLabel();
         pestanaObjeto = new javax.swing.JSplitPane();
         jScrollPane4 = new javax.swing.JScrollPane();
         tablaObjetos = new javax.swing.JTable();
@@ -74,7 +78,6 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setBackground(new java.awt.Color(51, 51, 51));
-        getContentPane().setLayout(new java.awt.BorderLayout());
 
         panelSur.setMaximumSize(new java.awt.Dimension(40, 40));
         panelSur.setPreferredSize(new java.awt.Dimension(60, 30));
@@ -96,111 +99,50 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
         tablaPersonajes.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
+                {},
+                {},
+                {},
+                {}
             },
             new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
+
             }
         ));
         jScrollPane2.setViewportView(tablaPersonajes);
 
-        pestanaPersonaje.setLeftComponent(jScrollPane2);
+        jSplitPane1.setRightComponent(jScrollPane2);
+
+        jPanel2.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 5, 5, 0));
+        jPanel2.setAlignmentY(0.0F);
+        jPanel2.setAutoscrolls(true);
+        jPanel2.setMaximumSize(new java.awt.Dimension(30, 69));
+        jPanel2.setMinimumSize(new java.awt.Dimension(30, 69));
+        jPanel2.setPreferredSize(new java.awt.Dimension(20, 427));
+        jPanel2.setLayout(new java.awt.GridLayout(3, 1, 5, 0));
+
+        botonAnadirPersonaje.setText("+");
+        botonAnadirPersonaje.setPreferredSize(new java.awt.Dimension(30, 30));
+        botonAnadirPersonaje.addActionListener(this::botonAnadirPersonajeActionPerformed);
+        jPanel2.add(botonAnadirPersonaje);
+
+        botonEditarPersonaje.setText("+");
+        botonEditarPersonaje.setPreferredSize(new java.awt.Dimension(30, 30));
+        botonEditarPersonaje.addActionListener(this::botonEditarPersonajeActionPerformed);
+        jPanel2.add(botonEditarPersonaje);
+
+        botonBorrarPersonaje.setText("+");
+        botonBorrarPersonaje.setMargin(new java.awt.Insets(0, 0, 0, 0));
+        botonBorrarPersonaje.setMaximumSize(new java.awt.Dimension(30, 30));
+        botonBorrarPersonaje.setMinimumSize(new java.awt.Dimension(30, 30));
+        botonBorrarPersonaje.setPreferredSize(new java.awt.Dimension(30, 30));
+        botonBorrarPersonaje.addActionListener(this::botonBorrarPersonajeActionPerformed);
+        jPanel2.add(botonBorrarPersonaje);
+
+        jSplitPane1.setLeftComponent(jPanel2);
+
+        pestanaPersonaje.setLeftComponent(jSplitPane1);
 
         jScrollPane3.setMinimumSize(new java.awt.Dimension(200, 200));
-
-        jPanel1.setMaximumSize(new java.awt.Dimension(200, 200));
-        jPanel1.setPreferredSize(new java.awt.Dimension(386, 240));
-
-        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
-        jLabel1.setText("Nombre");
-
-        jLabel2.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        jLabel2.setText("Clase");
-
-        jLabel3.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        jLabel3.setText("Nivel");
-
-        jLabel4.setText("id");
-
-        jLabel5.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel5.setText("Fuerza");
-
-        jLabel7.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel7.setText("20");
-
-        jLabel8.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel8.setText("14");
-
-        jLabel9.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel9.setText("Agilidad");
-
-        jLabel10.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel10.setText("Inteligencia");
-
-        jLabel11.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel11.setText("18");
-
-        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
-        jPanel1.setLayout(jPanel1Layout);
-        jPanel1Layout.setHorizontalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(18, 18, 18)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addComponent(jLabel2)
-                                .addGap(53, 53, 53)
-                                .addComponent(jLabel3))
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addGap(19, 19, 19)
-                                .addComponent(jLabel5)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel11)
-                                .addGap(25, 25, 25)
-                                .addComponent(jLabel9)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel8)
-                                .addGap(18, 18, 18)
-                                .addComponent(jLabel10)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel7)))
-                        .addGap(0, 82, Short.MAX_VALUE))
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGap(9, 9, 9)
-                        .addComponent(jLabel1)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jLabel4)
-                        .addGap(39, 39, 39))))
-        );
-        jPanel1Layout.setVerticalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(28, 28, 28)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jLabel1)
-                    .addComponent(jLabel4))
-                .addGap(18, 18, 18)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jLabel2)
-                    .addComponent(jLabel3))
-                .addGap(29, 29, 29)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jLabel5)
-                    .addComponent(jLabel8)
-                    .addComponent(jLabel7)
-                    .addComponent(jLabel9)
-                    .addComponent(jLabel10)
-                    .addComponent(jLabel11))
-                .addContainerGap(93, Short.MAX_VALUE))
-        );
-
-        panelPersonaje.add(jPanel1);
-
         jScrollPane3.setViewportView(panelPersonaje);
 
         pestanaPersonaje.setRightComponent(jScrollPane3);
@@ -258,6 +200,18 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
+    private void botonAnadirPersonajeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_botonAnadirPersonajeActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_botonAnadirPersonajeActionPerformed
+
+    private void botonEditarPersonajeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_botonEditarPersonajeActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_botonEditarPersonajeActionPerformed
+
+    private void botonBorrarPersonajeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_botonBorrarPersonajeActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_botonBorrarPersonajeActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -282,29 +236,74 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         /* Create and display the form */
         java.awt.EventQueue.invokeLater(() -> new VentanaPrincipal().setVisible(true));
     }
+    private void configurarBotonesPersonaje() {
+    
+    jPanel2.removeAll();
+    jPanel2.setLayout(new BoxLayout(jPanel2, BoxLayout.Y_AXIS));
+    jPanel2.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+    jPanel2.setPreferredSize(null);
+    jPanel2.setMinimumSize(null);
+    jPanel2.setMaximumSize(null);
+
+    
+    estilizarBoton(botonAnadirPersonaje, "addIcon24.png",        "Añadir personaje");
+    estilizarBoton(botonEditarPersonaje, "deleteIcon24.png",   "Editar personaje");  
+    estilizarBoton(botonBorrarPersonaje, "editIcon24.png",   "Borrar personaje");  
+
+    
+    jPanel2.add(botonAnadirPersonaje);
+    jPanel2.add(Box.createVerticalStrut(5));
+    jPanel2.add(botonEditarPersonaje);
+    jPanel2.add(Box.createVerticalStrut(5));
+    jPanel2.add(botonBorrarPersonaje);
+    jPanel2.add(Box.createVerticalGlue()); 
+
+    
+    jSplitPane1.setDividerLocation(TAM_BOTON + 10);
+    jSplitPane1.setResizeWeight(0.0);   
+    jSplitPane1.setDividerSize(0);      
+    jSplitPane1.setEnabled(false);      
+}
+
+private static final String RUTA_ICONOS = "/es/izquierdofp/heroforge/recursos/";
+
+private void estilizarBoton(JButton boton, String archivoIcono, String tooltip) {
+    Dimension d = new Dimension(TAM_BOTON, TAM_BOTON);
+
+    java.net.URL url = getClass().getResource(RUTA_ICONOS + archivoIcono);
+    if (url != null) {
+        boton.setText("");
+        boton.setIcon(new ImageIcon(url));
+    } else {
+        logger.warning("No se encuentra el icono: " + RUTA_ICONOS + archivoIcono);
+        boton.setText(tooltip.substring(0, 1)); // letra de reserva
+    }
+
+    boton.setToolTipText(tooltip);
+    boton.setMargin(new Insets(0, 0, 0, 0));
+    boton.setFocusPainted(false);
+    boton.setPreferredSize(d);
+    boton.setMinimumSize(d);
+    boton.setMaximumSize(d);
+    boton.setAlignmentX(Component.CENTER_ALIGNMENT);
+}
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton botonAnadirPersonaje;
+    private javax.swing.JButton botonBorrarPersonaje;
+    private javax.swing.JButton botonEditarPersonaje;
     private javax.swing.Box.Filler filler1;
-    private javax.swing.JLabel jLabel1;
-    private javax.swing.JLabel jLabel10;
-    private javax.swing.JLabel jLabel11;
-    private javax.swing.JLabel jLabel2;
-    private javax.swing.JLabel jLabel3;
-    private javax.swing.JLabel jLabel4;
-    private javax.swing.JLabel jLabel5;
-    private javax.swing.JLabel jLabel7;
-    private javax.swing.JLabel jLabel8;
-    private javax.swing.JLabel jLabel9;
     private javax.swing.JList<String> jList1;
     private javax.swing.JMenu jMenu3;
     private javax.swing.JMenu jMenu4;
     private javax.swing.JMenuBar jMenuBar2;
-    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JScrollPane jScrollPane4;
     private javax.swing.JScrollPane jScrollPane5;
+    private javax.swing.JSplitPane jSplitPane1;
     private javax.swing.JLabel lblClub;
     private javax.swing.JLabel lblTitulo;
     private javax.swing.JPanel panelObjeto;
