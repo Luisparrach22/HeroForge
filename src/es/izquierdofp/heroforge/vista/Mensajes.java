@@ -5,17 +5,16 @@ import javax.swing.JOptionPane;
 
 public class Mensajes {
 
-    // B2: usar esto en Eliminar (menu, tecla Supr y menu contextual)
+    // se usa al eliminar (menu, tecla Supr y menu contextual)
     public static boolean confirmarBorrado(Component padre, String texto) {
-        int respuesta = JOptionPane.showConfirmDialog(padre,
-                "¿Seguro que quieres borrar " + texto + "?",
+        int opcion = JOptionPane.showConfirmDialog(padre, "¿Seguro que quieres borrar " + texto + "?",
                 "Confirmar borrado", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        return respuesta == JOptionPane.YES_OPTION;
+        return opcion == JOptionPane.YES_OPTION;
     }
 
     public static boolean confirmar(Component padre, String texto) {
-        int respuesta = JOptionPane.showConfirmDialog(padre, texto, "Confirmar", JOptionPane.YES_NO_OPTION);
-        return respuesta == JOptionPane.YES_OPTION;
+        int opcion = JOptionPane.showConfirmDialog(padre, texto, "Confirmar", JOptionPane.YES_NO_OPTION);
+        return opcion == JOptionPane.YES_OPTION;
     }
 
     public static void aviso(Component padre, String texto) {

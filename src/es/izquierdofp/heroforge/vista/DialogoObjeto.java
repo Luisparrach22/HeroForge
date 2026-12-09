@@ -12,7 +12,6 @@ import java.awt.Window;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -22,10 +21,8 @@ import javax.swing.SpinnerNumberModel;
 
 public class DialogoObjeto extends JDialog {
 
-    private static final String[] TIPOS = {"Arma", "Armadura", "Poción", "Amuleto"};
-
     private ObjetoDAO objetoDAO = new ObjetoDAO();
-    private Objeto objeto; // null si es un objeto nuevo
+    private Objeto objeto; // si es null es nuevo
     private boolean guardado = false;
 
     private JTextField txtNombre;
@@ -40,29 +37,37 @@ public class DialogoObjeto extends JDialog {
     public DialogoObjeto(Window padre, Objeto objeto) {
         super(padre, ModalityType.APPLICATION_MODAL);
         this.objeto = objeto;
+
         if (objeto == null) {
             setTitle("Nuevo objeto");
         } else {
             setTitle("Editar objeto");
         }
+
         initComponentes();
+
         if (objeto != null) {
             cargarDatos();
         }
+
         pack();
         setLocationRelativeTo(padre);
     }
 
+    // si devuelve true hay que recargar las tablas
     public boolean isGuardado() {
-        return guardado; // B2: si es true hay que recargar las tablas
+        return guardado;
     }
 
     private void initComponentes() {
         txtNombre = new JTextField(15);
-        cmbTipo = new JComboBox<>(TIPOS);
+
+        String[] tipos = {"Arma", "Armadura", "Poción", "Amuleto"};
+        cmbTipo = new JComboBox<>(tipos);
 
         cmbRareza = new JComboBox<>();
-        for (Rareza r : new RarezaDAO().listar()) {
+        RarezaDAO rarezaDAO = new RarezaDAO();
+        for (Rareza r : rarezaDAO.listar()) {
             cmbRareza.addItem(r);
         }
 
@@ -91,8 +96,8 @@ public class DialogoObjeto extends JDialog {
         lblError.setForeground(Color.RED);
 
         JButton btnGuardar = new JButton("Guardar");
-        btnGuardar.addActionListener(e -> guardar());
         JButton btnCancelar = new JButton("Cancelar");
+        btnGuardar.addActionListener(e -> guardar());
         btnCancelar.addActionListener(e -> dispose());
         getRootPane().setDefaultButton(btnGuardar);
 
@@ -104,11 +109,11 @@ public class DialogoObjeto extends JDialog {
         panelSur.add(lblError, BorderLayout.NORTH);
         panelSur.add(panelBotones, BorderLayout.SOUTH);
 
-        JPanel contenido = new JPanel(new BorderLayout(10, 10));
-        contenido.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        contenido.add(panelDatos, BorderLayout.CENTER);
-        contenido.add(panelSur, BorderLayout.SOUTH);
-        setContentPane(contenido);
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        panel.add(panelDatos, BorderLayout.CENTER);
+        panel.add(panelSur, BorderLayout.SOUTH);
+        setContentPane(panel);
     }
 
     private void cargarDatos() {
@@ -125,67 +130,39 @@ public class DialogoObjeto extends JDialog {
         spnBonusInteligencia.setValue(objeto.getBonusInteligencia());
     }
 
-    private boolean validarDatos() {
-        limpiarErrores();
+    private void guardar() {
+        lblError.setText(" ");
 
         String nombre = txtNombre.getText().trim();
         if (nombre.isEmpty()) {
-            return mostrarError(txtNombre, "El nombre es obligatorio");
-        }
-        if (!nombre.matches("[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ' -]+")) {
-            return mostrarError(txtNombre, "El nombre solo puede tener letras, espacios, guiones y apóstrofes");
-        }
-        if (objetoDAO.existeNombre(nombre, getIdObjeto())) {
-            return mostrarError(txtNombre, "Ya hay un objeto con ese nombre");
+            lblError.setText("El nombre es obligatorio");
+            txtNombre.requestFocus();
+            return;
         }
         if (cmbRareza.getSelectedItem() == null) {
-            return mostrarError(cmbRareza, "Tienes que elegir una rareza");
-        }
-
-        if (txtPeso.getText().trim().isEmpty()) {
-            return mostrarError(txtPeso, "El peso es obligatorio");
-        }
-        double peso;
-        try {
-            peso = leerPeso();
-        } catch (NumberFormatException ex) {
-            return mostrarError(txtPeso, "El peso tiene que ser un número");
-        }
-        if (peso < 0) {
-            return mostrarError(txtPeso, "El peso no puede ser negativo");
-        }
-        return true;
-    }
-
-    private double leerPeso() {
-        return Double.parseDouble(txtPeso.getText().trim().replace(',', '.'));
-    }
-
-    private boolean mostrarError(JComponent campo, String mensaje) {
-        campo.putClientProperty("JComponent.outline", "error");
-        campo.requestFocus();
-        lblError.setText(mensaje);
-        return false;
-    }
-
-    private void limpiarErrores() {
-        txtNombre.putClientProperty("JComponent.outline", null);
-        cmbRareza.putClientProperty("JComponent.outline", null);
-        txtPeso.putClientProperty("JComponent.outline", null);
-        lblError.setText(" ");
-    }
-
-    private void guardar() {
-        if (!validarDatos()) {
+            lblError.setText("Tienes que elegir una rareza");
             return;
         }
 
+        double peso;
+        try {
+            peso = Double.parseDouble(txtPeso.getText().trim());
+        } catch (NumberFormatException ex) {
+            lblError.setText("El peso tiene que ser un número");
+            txtPeso.requestFocus();
+            return;
+        }
+
+        Rareza rareza = (Rareza) cmbRareza.getSelectedItem();
+
         Objeto o = new Objeto();
-        o.setId(getIdObjeto());
-        o.setNombre(txtNombre.getText().trim());
+        if (objeto != null) {
+            o.setId(objeto.getId());
+        }
+        o.setNombre(nombre);
         o.setTipo((String) cmbTipo.getSelectedItem());
-        o.setRarezaId(((Rareza) cmbRareza.getSelectedItem()).getId());
-        o.setPeso(leerPeso());
+        o.setRarezaId(rareza.getId());
+        o.setPeso(peso);
         o.setBonusFuerza((Integer) spnBonusFuerza.getValue());
         o.setBonusAgilidad((Integer) spnBonusAgilidad.getValue());
         o.setBonusInteligencia((Integer) spnBonusInteligencia.getValue());
@@ -203,12 +180,5 @@ public class DialogoObjeto extends JDialog {
         } else {
             Mensajes.error(this, "No se ha podido guardar el objeto");
         }
-    }
-
-    private int getIdObjeto() {
-        if (objeto == null) {
-            return 0;
-        }
-        return objeto.getId();
     }
 }

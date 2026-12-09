@@ -16,7 +16,6 @@ import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -30,10 +29,8 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class DialogoPersonaje extends JDialog {
 
-    private static final int TAM_IMAGEN = 128;
-
     private PersonajeDAO personajeDAO = new PersonajeDAO();
-    private Personaje personaje; // null si es un personaje nuevo
+    private Personaje personaje; // si es null es nuevo
     private boolean guardado = false;
 
     private JTextField txtNombre;
@@ -53,41 +50,61 @@ public class DialogoPersonaje extends JDialog {
     public DialogoPersonaje(Window padre, Personaje personaje) {
         super(padre, ModalityType.APPLICATION_MODAL);
         this.personaje = personaje;
+
         if (personaje == null) {
             setTitle("Nuevo personaje");
         } else {
             setTitle("Editar personaje");
         }
+
         initComponentes();
+
         if (personaje != null) {
             cargarDatos();
         }
+
         pack();
         setLocationRelativeTo(padre);
     }
 
+    // si devuelve true hay que recargar las tablas
     public boolean isGuardado() {
-        return guardado; // B2: si es true hay que recargar las tablas
+        return guardado;
     }
 
     private void initComponentes() {
         txtNombre = new JTextField(15);
 
-        // las clases se cargan cada vez que se abre el dialogo,
-        // asi salen las que se hayan añadido en Catalogos
+        // cargo las clases cada vez que se abre para que salgan las nuevas de Catalogos
         cmbClase = new JComboBox<>();
-        for (Clase c : new ClaseDAO().listar()) {
+        ClaseDAO claseDAO = new ClaseDAO();
+        for (Clase c : claseDAO.listar()) {
             cmbClase.addItem(c);
         }
 
         spnNivel = new JSpinner(new SpinnerNumberModel(1, 1, 20, 1));
 
-        lblFuerza = new JLabel();
-        lblAgilidad = new JLabel();
-        lblInteligencia = new JLabel();
-        sldFuerza = crearSlider(lblFuerza, "Fuerza");
-        sldAgilidad = crearSlider(lblAgilidad, "Agilidad");
-        sldInteligencia = crearSlider(lblInteligencia, "Inteligencia");
+        lblFuerza = new JLabel("Fuerza: 10");
+        lblAgilidad = new JLabel("Agilidad: 10");
+        lblInteligencia = new JLabel("Inteligencia: 10");
+
+        sldFuerza = new JSlider(1, 20, 10);
+        sldFuerza.setMajorTickSpacing(5);
+        sldFuerza.setMinorTickSpacing(1);
+        sldFuerza.setPaintTicks(true);
+        sldFuerza.addChangeListener(e -> lblFuerza.setText("Fuerza: " + sldFuerza.getValue()));
+
+        sldAgilidad = new JSlider(1, 20, 10);
+        sldAgilidad.setMajorTickSpacing(5);
+        sldAgilidad.setMinorTickSpacing(1);
+        sldAgilidad.setPaintTicks(true);
+        sldAgilidad.addChangeListener(e -> lblAgilidad.setText("Agilidad: " + sldAgilidad.getValue()));
+
+        sldInteligencia = new JSlider(1, 20, 10);
+        sldInteligencia.setMajorTickSpacing(5);
+        sldInteligencia.setMinorTickSpacing(1);
+        sldInteligencia.setPaintTicks(true);
+        sldInteligencia.addChangeListener(e -> lblInteligencia.setText("Inteligencia: " + sldInteligencia.getValue()));
 
         JPanel panelDatos = new JPanel(new GridLayout(0, 2, 5, 5));
         panelDatos.add(new JLabel("Nombre:"));
@@ -104,22 +121,22 @@ public class DialogoPersonaje extends JDialog {
         panelDatos.add(sldInteligencia);
 
         lblImagen = new JLabel("Sin imagen", SwingConstants.CENTER);
-        lblImagen.setPreferredSize(new Dimension(TAM_IMAGEN, TAM_IMAGEN));
+        lblImagen.setPreferredSize(new Dimension(128, 128));
         lblImagen.setBorder(BorderFactory.createEtchedBorder());
 
-        JButton btnElegirImagen = new JButton("Elegir imagen...");
-        btnElegirImagen.addActionListener(e -> elegirImagen());
+        JButton btnImagen = new JButton("Elegir imagen...");
+        btnImagen.addActionListener(e -> elegirImagen());
 
         JPanel panelImagen = new JPanel(new BorderLayout(5, 5));
         panelImagen.add(lblImagen, BorderLayout.CENTER);
-        panelImagen.add(btnElegirImagen, BorderLayout.SOUTH);
+        panelImagen.add(btnImagen, BorderLayout.SOUTH);
 
         lblError = new JLabel(" ");
         lblError.setForeground(Color.RED);
 
         JButton btnGuardar = new JButton("Guardar");
-        btnGuardar.addActionListener(e -> guardar());
         JButton btnCancelar = new JButton("Cancelar");
+        btnGuardar.addActionListener(e -> guardar());
         btnCancelar.addActionListener(e -> dispose());
         getRootPane().setDefaultButton(btnGuardar);
 
@@ -131,22 +148,12 @@ public class DialogoPersonaje extends JDialog {
         panelSur.add(lblError, BorderLayout.NORTH);
         panelSur.add(panelBotones, BorderLayout.SOUTH);
 
-        JPanel contenido = new JPanel(new BorderLayout(10, 10));
-        contenido.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        contenido.add(panelDatos, BorderLayout.CENTER);
-        contenido.add(panelImagen, BorderLayout.EAST);
-        contenido.add(panelSur, BorderLayout.SOUTH);
-        setContentPane(contenido);
-    }
-
-    private JSlider crearSlider(JLabel etiqueta, String texto) {
-        JSlider slider = new JSlider(1, 20, 10);
-        slider.setMajorTickSpacing(5);
-        slider.setMinorTickSpacing(1);
-        slider.setPaintTicks(true);
-        etiqueta.setText(texto + ": " + slider.getValue());
-        slider.addChangeListener(e -> etiqueta.setText(texto + ": " + slider.getValue()));
-        return slider;
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        panel.add(panelDatos, BorderLayout.CENTER);
+        panel.add(panelImagen, BorderLayout.EAST);
+        panel.add(panelSur, BorderLayout.SOUTH);
+        setContentPane(panel);
     }
 
     private void cargarDatos() {
@@ -162,93 +169,61 @@ public class DialogoPersonaje extends JDialog {
         sldInteligencia.setValue(personaje.getInteligencia());
 
         rutaAvatar = personaje.getAvatar();
-        if (rutaAvatar != null && !rutaAvatar.isEmpty()) {
+        if (rutaAvatar != null) {
             mostrarImagen(rutaAvatar);
         }
     }
 
     private void elegirImagen() {
         JFileChooser selector = new JFileChooser();
-        selector.setAcceptAllFileFilterUsed(false);
-        selector.setFileFilter(new FileNameExtensionFilter("Imágenes (png, jpg, gif)", "png", "jpg", "jpeg", "gif"));
+        selector.setFileFilter(new FileNameExtensionFilter("Imágenes", "png", "jpg", "jpeg", "gif"));
+
         if (selector.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File archivo = selector.getSelectedFile();
-            if (mostrarImagen(archivo.getAbsolutePath())) {
-                rutaAvatar = archivo.getAbsolutePath();
-            } else {
-                Mensajes.error(this, "No se ha podido abrir la imagen");
-            }
+            rutaAvatar = archivo.getAbsolutePath();
+            mostrarImagen(rutaAvatar);
         }
     }
 
-    private boolean mostrarImagen(String ruta) {
+    private void mostrarImagen(String ruta) {
         ImageIcon icono = new ImageIcon(ruta);
-        int ancho = icono.getIconWidth();
-        int alto = icono.getIconHeight();
-        if (ancho <= 0 || alto <= 0) {
-            lblImagen.setIcon(null);
-            lblImagen.setText("No se encuentra");
-            return false;
-        }
-        // la escalo para que quepa en el cuadro sin que se deforme
-        double escala = Math.min((double) TAM_IMAGEN / ancho, (double) TAM_IMAGEN / alto);
-        Image imagen = icono.getImage().getScaledInstance((int) (ancho * escala), (int) (alto * escala), Image.SCALE_SMOOTH);
+        Image imagen = icono.getImage().getScaledInstance(128, 128, Image.SCALE_SMOOTH);
         lblImagen.setIcon(new ImageIcon(imagen));
         lblImagen.setText("");
-        return true;
-    }
-
-    private boolean validarDatos() {
-        limpiarErrores();
-
-        String nombre = txtNombre.getText().trim();
-        if (nombre.isEmpty()) {
-            return mostrarError(txtNombre, "El nombre es obligatorio");
-        }
-        if (!nombre.matches("[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ' -]+")) {
-            return mostrarError(txtNombre, "El nombre solo puede tener letras, espacios, guiones y apóstrofes");
-        }
-        if (personajeDAO.existeNombre(nombre, getIdPersonaje())) {
-            return mostrarError(txtNombre, "Ya hay un personaje con ese nombre");
-        }
-        if (cmbClase.getSelectedItem() == null) {
-            return mostrarError(cmbClase, "Tienes que elegir una clase");
-        }
-        return true;
-    }
-
-    private boolean mostrarError(JComponent campo, String mensaje) {
-        campo.putClientProperty("JComponent.outline", "error");
-        campo.requestFocus();
-        lblError.setText(mensaje);
-        return false;
-    }
-
-    private void limpiarErrores() {
-        txtNombre.putClientProperty("JComponent.outline", null);
-        cmbClase.putClientProperty("JComponent.outline", null);
-        lblError.setText(" ");
     }
 
     private void guardar() {
-        if (!validarDatos()) {
+        lblError.setText(" ");
+
+        String nombre = txtNombre.getText().trim();
+        if (nombre.isEmpty()) {
+            lblError.setText("El nombre es obligatorio");
+            txtNombre.requestFocus();
+            return;
+        }
+        if (cmbClase.getSelectedItem() == null) {
+            lblError.setText("Tienes que elegir una clase");
             return;
         }
 
+        Clase clase = (Clase) cmbClase.getSelectedItem();
+
         Personaje p = new Personaje();
-        p.setId(getIdPersonaje());
-        p.setNombre(txtNombre.getText().trim());
-        p.setClaseId(((Clase) cmbClase.getSelectedItem()).getId());
+        if (personaje != null) {
+            p.setId(personaje.getId());
+        }
+        p.setNombre(nombre);
+        p.setClaseId(clase.getId());
         p.setNivel((Integer) spnNivel.getValue());
         p.setFuerza(sldFuerza.getValue());
         p.setAgilidad(sldAgilidad.getValue());
         p.setInteligencia(sldInteligencia.getValue());
         p.setAvatar(rutaAvatar);
 
-        // al editar, bajar la fuerza o el nivel puede romper las reglas del peso o de las habilidades
-        String problema = personajeDAO.validar(p);
-        if (problema != null) {
-            Mensajes.aviso(this, problema);
+        // si se baja la fuerza o el nivel puede que ya no cumpla las reglas
+        String error = personajeDAO.validar(p);
+        if (error != null) {
+            Mensajes.aviso(this, error);
             return;
         }
 
@@ -265,12 +240,5 @@ public class DialogoPersonaje extends JDialog {
         } else {
             Mensajes.error(this, "No se ha podido guardar el personaje");
         }
-    }
-
-    private int getIdPersonaje() {
-        if (personaje == null) {
-            return 0;
-        }
-        return personaje.getId();
     }
 }
