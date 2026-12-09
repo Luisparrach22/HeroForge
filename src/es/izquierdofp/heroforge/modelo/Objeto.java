@@ -95,4 +95,9 @@ public class Objeto {
     public void setBonusInteligencia(int bonusInteligencia) {
         this.bonusInteligencia = bonusInteligencia;
     }
+
+    @Override
+    public String toString() {
+        return nombre;
+    }
 }
