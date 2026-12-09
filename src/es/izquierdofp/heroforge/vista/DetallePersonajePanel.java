@@ -9,13 +9,10 @@ import es.izquierdofp.heroforge.modelo.Habilidad;
 import es.izquierdofp.heroforge.modelo.Inventario;
 import es.izquierdofp.heroforge.modelo.Personaje;
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -41,12 +38,6 @@ public class DetallePersonajePanel extends JPanel {
     private final DefaultTableModel modeloInventario =
             crearModelo("Objeto", "Cantidad", "Equipado");
 
-    private final JTable tablaHabilidades = new JTable(modeloHabilidades);
-    private final JButton botonAnadirHabilidad = new JButton("Añadir");
-    private final JButton botonEditarHabilidad = new JButton("Editar");
-    private final JButton botonBorrarHabilidad = new JButton("Quitar");
-    private List<Habilidad> habilidades = new ArrayList<>();
-
     public DetallePersonajePanel() {
         setLayout(new BorderLayout(0, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -64,15 +55,7 @@ public class DetallePersonajePanel extends JPanel {
 
         // Abilities and inventory
         JPanel listas = new JPanel(new GridLayout(2, 1, 0, 10));
-        JPanel panelHabilidades = new JPanel(new BorderLayout());
-        panelHabilidades.setBorder(BorderFactory.createTitledBorder("Habilidades"));
-        panelHabilidades.add(new JScrollPane(tablaHabilidades), BorderLayout.CENTER);
-        JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        botones.add(botonAnadirHabilidad);
-        botones.add(botonEditarHabilidad);
-        botones.add(botonBorrarHabilidad);
-        panelHabilidades.add(botones, BorderLayout.SOUTH);
-        listas.add(panelHabilidades);
+        listas.add(crearTabla("Habilidades", modeloHabilidades));
         listas.add(crearTabla("Inventario", modeloInventario));
         add(listas, BorderLayout.CENTER);
     }
@@ -91,7 +74,6 @@ public class DetallePersonajePanel extends JPanel {
         valAgilidad.setText(String.valueOf(p.getAgilidad()));
         valInteligencia.setText(String.valueOf(p.getInteligencia()));
 
-        this.habilidades = habilidades;
         modeloHabilidades.setRowCount(0);
         for (Habilidad h : habilidades) {
             modeloHabilidades.addRow(new Object[]{h.getNombre(), h.getNivel(), h.getDescripcion()});
@@ -112,29 +94,8 @@ public class DetallePersonajePanel extends JPanel {
         valFuerza.setText("-");
         valAgilidad.setText("-");
         valInteligencia.setText("-");
-        habilidades = new ArrayList<>();
         modeloHabilidades.setRowCount(0);
         modeloInventario.setRowCount(0);
-    }
-
-    public JButton getBotonAnadirHabilidad() {
-        return botonAnadirHabilidad;
-    }
-
-    public JButton getBotonEditarHabilidad() {
-        return botonEditarHabilidad;
-    }
-
-    public JButton getBotonBorrarHabilidad() {
-        return botonBorrarHabilidad;
-    }
-
-    public Habilidad getHabilidadSeleccionada() {
-        int fila = tablaHabilidades.getSelectedRow();
-        if (fila == -1) {
-            return null;
-        }
-        return habilidades.get(fila);
     }
 
     private void anadirFila(JPanel panel, String etiqueta, JLabel valor) {
