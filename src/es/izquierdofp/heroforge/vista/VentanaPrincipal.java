@@ -275,7 +275,10 @@ private JTable tablaActiva() {
         archivo.addSeparator();
         archivo.add(crearItem("Salir", e -> salir(), KeyStroke.getKeyStroke(KeyEvent.VK_Q, ctrl)));
         barra.add(archivo);
-
+        archivo.add(crearItem("Ficha del personaje...", e -> abrirFicha(),
+        KeyStroke.getKeyStroke(KeyEvent.VK_F, ctrl)));
+        
+        
         JMenu edicion = new JMenu("Edición");
         edicion.setMnemonic(KeyEvent.VK_E);
         edicion.add(crearItem("Nuevo", e -> accionNuevo(), KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl)));
@@ -312,6 +315,16 @@ private JTable tablaActiva() {
         botonEditarHabilidad.addActionListener(e -> editarSeleccion());
         botonBorrarHabilidad.addActionListener(e -> eliminarSeleccion());
     }
+    private void abrirFicha() {
+    int fila = tablaPersonajes.getSelectedRow();
+    if (fila == -1) {
+        Mensajes.aviso(this, "Selecciona un personaje primero");
+        return;
+    }
+        Personaje p = modeloPersonajes.getPersonaje(tablaPersonajes.convertRowIndexToModel(fila));
+        new FichaPersonajeDialog(this, p, datos.nombreClase(p.getClaseId())).setVisible(true);
+    }
+    
     private void accionNuevo() {
         switch (entidadActiva()) {
             case PERSONAJE:
@@ -526,34 +539,32 @@ private JTable tablaActiva() {
 }
     
     private void configurarPanelPersonaje() {
-    panelPersonaje.setLayout(new BorderLayout());
-    panelPersonaje.add(detallePersonaje, BorderLayout.CENTER);
+        panelPersonaje.setLayout(new BorderLayout());
+        panelPersonaje.add(detallePersonaje, BorderLayout.CENTER);
 
-    tablaPersonajes.getSelectionModel().addListSelectionListener(e -> {
-        if (e.getValueIsAdjusting()) {
-            return; 
-        }
-        int fila = tablaPersonajes.getSelectedRow();
-        if (fila == -1) {
-            detallePersonaje.limpiar();
-            barraEstado.actualizar(null);
-            return;
-        }
-        
-        int filaModelo = tablaPersonajes.convertRowIndexToModel(fila);
-        Personaje p = modeloPersonajes.getPersonaje(filaModelo);
+        tablaPersonajes.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting()) {
+                return; 
+            }
+            int fila = tablaPersonajes.getSelectedRow();
+            if (fila == -1) {
+                detallePersonaje.limpiar();
+                barraEstado.actualizar(null);
+                return;
+            }
 
+            int filaModelo = tablaPersonajes.convertRowIndexToModel(fila);
+            Personaje p = modeloPersonajes.getPersonaje(filaModelo);
+
+
+            detallePersonaje.mostrarPersonaje(p, datos.nombreClase(p.getClaseId()), datos.getHabilidades(p.getId()),
+                    datos.getInventario(p.getId()), datos::nombreObjeto, datos::rarezaDeObjeto);
+            barraEstado.actualizar(p);
+
+          
+
+        });
         
-        detallePersonaje.mostrarPersonaje(p, datos.nombreClase(p.getClaseId()), datos.getHabilidades(p.getId()),
-                datos.getInventario(p.getId()), datos::nombreObjeto, datos::rarezaDeObjeto);
-        barraEstado.actualizar(p);
-        
-        
-    });
-    
-    
-    
-    
     }
     
     
