@@ -122,6 +122,8 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     configurarMenuContextual();    
     panelSur.setLayout(new BoxLayout(panelSur, BoxLayout.X_AXIS));
     panelSur.add(barraEstado);
+    initComponents();
+    configurarIcono();
     
     recargarTodo();
     }
@@ -923,7 +925,12 @@ private void configurarMenuContextual() {
     tablaInventario.addMouseListener(detector);
 }
 
-
+private void configurarIcono() {
+    java.net.URL url = getClass().getResource("/es/izquierdofp/heroforge/recursos/heroforge.png");
+    if (url != null) {
+        setIconImage(new javax.swing.ImageIcon(url).getImage());
+    }
+}
 
 
 
