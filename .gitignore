@@ -41,3 +41,6 @@ nbproject/private/
 
 # Librerias del proyecto (si se suben)
 !lib/*.jar
+
+# Distribucion (se regenera)
+instalador/
