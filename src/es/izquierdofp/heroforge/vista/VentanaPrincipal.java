@@ -32,6 +32,7 @@ import javax.swing.JTable;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
+import java.awt.Cursor;
 import java.awt.Toolkit;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
@@ -42,6 +43,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.ButtonGroup;
 import java.util.regex.Pattern;
 import javax.swing.JFileChooser;
@@ -59,6 +62,7 @@ import javax.swing.JPopupMenu;
 import javax.swing.JRadioButtonMenuItem;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -117,7 +121,9 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     configurarPestanaInventario();
     configurarMenus();
     configurarMenuContextual();    
+    panelSur.setLayout(new BoxLayout(panelSur, BoxLayout.X_AXIS));
     panelSur.add(barraEstado);
+    
     recargarTodo();
     }
 
@@ -551,7 +557,7 @@ private JTable tablaActiva() {
     }
     
     
-    private void exportarCsv() {
+private void exportarCsv() {
     JTable tabla = tablaActiva();
 
     JFileChooser selector = new JFileChooser();
@@ -560,42 +566,63 @@ private JTable tablaActiva() {
     if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
         return;
     }
-    File archivo = selector.getSelectedFile();
-    if (!archivo.getName().toLowerCase().endsWith(".csv")) {
-        archivo = new File(archivo.getPath() + ".csv");
+    File elegido = selector.getSelectedFile();
+    if (!elegido.getName().toLowerCase().endsWith(".csv")) {
+        elegido = new File(elegido.getPath() + ".csv");
     }
+    final File archivo = elegido; 
     if (archivo.exists() && JOptionPane.showConfirmDialog(this,
             "El archivo ya existe. ¿Sobrescribir?", "Exportar CSV",
             JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
         return;
     }
 
-    try (PrintWriter out = new PrintWriter(archivo, StandardCharsets.UTF_8)) {
-        out.write('\uFEFF'); // BOM para que Excel detecte UTF-8
-
-        StringBuilder linea = new StringBuilder();
-        for (int c = 0; c < tabla.getColumnCount(); c++) {
-            if (c > 0) {
-                linea.append(';');
-            }
-            linea.append(escaparCsv(tabla.getColumnName(c)));
-        }
-        out.println(linea);
-
-        for (int f = 0; f < tabla.getRowCount(); f++) {
-            linea.setLength(0);
-            for (int c = 0; c < tabla.getColumnCount(); c++) {
-                if (c > 0) {
-                    linea.append(';');
-                }
-                linea.append(escaparCsv(tabla.getValueAt(f, c)));
-            }
-            out.println(linea);
-        }
-    } catch (IOException ex) {
-        JOptionPane.showMessageDialog(this, "No se pudo guardar el archivo:\n" + ex.getMessage(),
-                "Error", JOptionPane.ERROR_MESSAGE);
+    List<String> lineas = new ArrayList<>();
+    StringBuilder linea = new StringBuilder();
+    for (int c = 0; c < tabla.getColumnCount(); c++) {
+        if (c > 0) linea.append(';');
+        linea.append(escaparCsv(tabla.getColumnName(c)));
     }
+    lineas.add(linea.toString());
+    for (int f = 0; f < tabla.getRowCount(); f++) {
+        linea.setLength(0);
+        for (int c = 0; c < tabla.getColumnCount(); c++) {
+            if (c > 0) linea.append(';');
+            linea.append(escaparCsv(tabla.getValueAt(f, c)));
+        }
+        lineas.add(linea.toString());
+    }
+
+    setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+    barraEstado.mensaje("Exportando " + archivo.getName() + "...");
+
+    new SwingWorker<Void, Void>() {
+        @Override
+        protected Void doInBackground() throws Exception {
+            try (PrintWriter out = new PrintWriter(archivo, StandardCharsets.UTF_8)) {
+                out.write('\uFEFF');   
+                for (String l : lineas) {
+                    out.println(l);
+                }
+            }
+            return null;
+        }
+
+        @Override
+        protected void done() {          
+            setCursor(Cursor.getDefaultCursor());
+            try {
+                get();                   
+                JOptionPane.showMessageDialog(VentanaPrincipal.this,
+                        "Exportación completada:\n" + archivo.getName());
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(VentanaPrincipal.this,
+                        "No se pudo guardar el archivo:\n" + ex.getCause().getMessage(),
+                        "Error", JOptionPane.ERROR_MESSAGE);
+            }
+            barraEstado.actualizar(personajeSeleccionado());   
+        }
+    }.execute();
 }
 
     private static String escaparCsv(Object valor) {

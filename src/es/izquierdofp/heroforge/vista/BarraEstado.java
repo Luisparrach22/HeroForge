@@ -5,8 +5,13 @@ import es.izquierdofp.heroforge.dao.HabilidadDAO;
 import es.izquierdofp.heroforge.dao.ObjetoDAO;
 import es.izquierdofp.heroforge.dao.PersonajeDAO;
 import es.izquierdofp.heroforge.modelo.Personaje;
+import java.awt.BorderLayout;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.Timer;               
 
 public class BarraEstado extends JPanel {
 
@@ -14,11 +19,26 @@ public class BarraEstado extends JPanel {
     private ObjetoDAO objetoDAO = new ObjetoDAO();
     private HabilidadDAO habilidadDAO = new HabilidadDAO();
     private EstadisticasDAO estadisticasDAO = new EstadisticasDAO();
-
+    
     private JLabel lblEstado = new JLabel();
+    private JLabel lblHora = new JLabel();
+    private final DateTimeFormatter formato = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private final Timer reloj;
 
+    public void mensaje(String texto) {
+    lblEstado.setText(texto);
+    }
+    
     public BarraEstado() {
-        add(lblEstado);
+        setLayout(new BorderLayout());
+        setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+        add(lblEstado, BorderLayout.WEST);
+        add(lblHora, BorderLayout.EAST);
+
+        lblHora.setText(LocalTime.now().format(formato));
+        reloj = new Timer(1000, e -> lblHora.setText(LocalTime.now().format(formato)));
+        reloj.start();
+
         actualizar(null);
     }
 

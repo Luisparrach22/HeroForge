@@ -152,7 +152,11 @@ public class DialogoObjeto extends JDialog {
             txtPeso.requestFocus();
             return;
         }
-
+        if (peso < 0) {
+            lblError.setText("El peso no puede ser negativo");
+            txtPeso.requestFocus();
+            return;
+        }
         Rareza rareza = (Rareza) cmbRareza.getSelectedItem();
 
         Objeto o = new Objeto();
