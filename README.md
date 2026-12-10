@@ -32,6 +32,37 @@ Aplicación de escritorio hecha en Java (Swing) con base de datos SQLite para ge
 ## 3\. Estructura del paquete
 
 ### Árbol de la imagen de aplicación
+```
+   HeroForge/
+   │
+   ├── src/
+   │   └── es/izquierdofp/heroforge/
+   │       ├── dao/
+   │       ├── datos/
+   │       ├── modelo/
+   │       ├── recursos/
+   │       ├── vista/
+   │       └── Main.java
+   │
+   ├── lib/
+   │   ├── flatlaf-3.7.2.jar
+   │   └── sqlite-jdbc-3.54.1.0.jar
+   │
+   ├── recursos/
+   │
+   ├── instalador/
+   │   ├── entrada/
+   │   └── imagen/
+   │
+   ├── dist/
+   │
+   ├── nbproject/
+   │
+   ├── build.xml
+   ├── manifest.mf
+   ├── .gitignore
+   └── README.md
+```
 
 ### Qué hay en cada parte
 
@@ -52,13 +83,13 @@ Copia la carpeta completa (`HeroForge.exe`, `app\\` y `runtime\\`) en `C:\\Progr
 
 ![Captura 1](./capturas/Instalacion1.png)
 
-![captura instalador](./capturas/Instalacion2.png)
+![captura 2](./capturas/Instalacion2.png)
 
-![captura instalador](./capturas/Instalacion3.png)
+![captura 3](./capturas/Instalacion3.png)
 
-![captura instalador](./capturas/Instalacion4.png)
+![captura 4](./capturas/Instalacion4.png)
 
-![captura instalador](./capturas/Instalacion5.png)
+![captura 5](./capturas/Instalacion5.png)
 
 
 
