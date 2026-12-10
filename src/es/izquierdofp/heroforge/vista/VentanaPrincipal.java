@@ -448,7 +448,6 @@ private JTable tablaActiva() {
         }
     }
 
-    private enum Entidad { PERSONAJE, OBJETO, HABILIDAD, INVENTARIO }
     private void configurarPestanaInventario() {
         tablaInventario.setModel(modeloInventario);
         tablaInventario.setAutoCreateRowSorter(true);
