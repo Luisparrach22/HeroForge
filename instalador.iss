@@ -4,7 +4,7 @@
 
 #define MiApp      "HeroForge"
 #define MiVersion  "1.0.0"
-#define MiAutor    "Luis y compañero"
+#define MiAutor    "Luis Parra y Guillermo Martinez"
 #define MiExe      "HeroForge.exe"
 
 [Setup]
