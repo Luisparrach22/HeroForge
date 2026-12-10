@@ -545,7 +545,7 @@ private JTable tablaActiva() {
 
         
         detallePersonaje.mostrarPersonaje(p, datos.nombreClase(p.getClaseId()), datos.getHabilidades(p.getId()),
-                datos.getInventario(p.getId()), datos::nombreObjeto);
+                datos.getInventario(p.getId()), datos::nombreObjeto, datos::rarezaDeObjeto);
         barraEstado.actualizar(p);
         
         

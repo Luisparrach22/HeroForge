@@ -10,6 +10,7 @@ import es.izquierdofp.heroforge.modelo.Inventario;
 import es.izquierdofp.heroforge.modelo.Personaje;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
 import javax.swing.BorderFactory;
@@ -18,7 +19,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
-
+import javax.swing.table.TableColumnModel;
 
 /**
  *
@@ -38,11 +39,14 @@ public class DetallePersonajePanel extends JPanel {
     private final DefaultTableModel modeloInventario =
             crearModelo("Objeto", "Cantidad", "Equipado");
 
+    private final JTable tablaInventario = new JTable(modeloInventario);
+    private List<Inventario> inventarioActual = new ArrayList<>();
+    private IntFunction<String> rarezaDeObjeto = id -> null;
+
     public DetallePersonajePanel() {
         setLayout(new BorderLayout(0, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        // Basic data
         JPanel datos = new JPanel(new GridLayout(0, 2, 10, 5));
         datos.setBorder(BorderFactory.createTitledBorder("Datos"));
         anadirFila(datos, "Nombre:", valNombre);
@@ -53,16 +57,24 @@ public class DetallePersonajePanel extends JPanel {
         anadirFila(datos, "Inteligencia:", valInteligencia);
         add(datos, BorderLayout.NORTH);
 
-        // Abilities and inventory
         JPanel listas = new JPanel(new GridLayout(2, 1, 0, 10));
         listas.add(crearTabla("Habilidades", modeloHabilidades));
-        listas.add(crearTabla("Inventario", modeloInventario));
+        listas.add(crearTabla("Inventario", tablaInventario));
         add(listas, BorderLayout.CENTER);
+
+        RarezaCellRenderer renderer = new RarezaCellRenderer(
+                fila -> fila < inventarioActual.size()
+                        ? rarezaDeObjeto.apply(inventarioActual.get(fila).getObjetoId()) : null,
+                fila -> fila < inventarioActual.size() && inventarioActual.get(fila).isEquipado());
+        TableColumnModel columnas = tablaInventario.getColumnModel();
+        for (int c = 0; c < columnas.getColumnCount(); c++) {
+            columnas.getColumn(c).setCellRenderer(renderer);
+        }
     }
 
-    /** Shows a character with its abilities and inventory. A null character clears the panel. */
     public void mostrarPersonaje(Personaje p, String nombreClase, List<Habilidad> habilidades,
-            List<Inventario> inventario, IntFunction<String> nombreObjeto) {
+            List<Inventario> inventario, IntFunction<String> nombreObjeto,
+            IntFunction<String> rarezaDeObjeto) {
         if (p == null) {
             limpiar();
             return;
@@ -79,6 +91,8 @@ public class DetallePersonajePanel extends JPanel {
             modeloHabilidades.addRow(new Object[]{h.getNombre(), h.getNivel(), h.getDescripcion()});
         }
 
+        this.rarezaDeObjeto = rarezaDeObjeto;
+        this.inventarioActual = new ArrayList<>(inventario);
         modeloInventario.setRowCount(0);
         for (Inventario i : inventario) {
             modeloInventario.addRow(new Object[]{
@@ -96,6 +110,7 @@ public class DetallePersonajePanel extends JPanel {
         valInteligencia.setText("-");
         modeloHabilidades.setRowCount(0);
         modeloInventario.setRowCount(0);
+        inventarioActual = new ArrayList<>();
     }
 
     private void anadirFila(JPanel panel, String etiqueta, JLabel valor) {
@@ -104,7 +119,11 @@ public class DetallePersonajePanel extends JPanel {
     }
 
     private JScrollPane crearTabla(String titulo, DefaultTableModel modelo) {
-        JScrollPane scroll = new JScrollPane(new JTable(modelo));
+        return crearTabla(titulo, new JTable(modelo));
+    }
+
+    private JScrollPane crearTabla(String titulo, JTable tabla) {
+        JScrollPane scroll = new JScrollPane(tabla);
         scroll.setBorder(BorderFactory.createTitledBorder(titulo));
         return scroll;
     }
