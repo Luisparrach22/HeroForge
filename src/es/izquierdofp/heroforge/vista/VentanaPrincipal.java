@@ -122,7 +122,6 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     configurarMenuContextual();    
     panelSur.setLayout(new BoxLayout(panelSur, BoxLayout.X_AXIS));
     panelSur.add(barraEstado);
-    initComponents();
     configurarIcono();
     
     recargarTodo();
