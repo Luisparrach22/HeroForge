@@ -70,4 +70,18 @@
     nbproject/build-impl.xml file. 
 
     -->
+    <target name="-post-jar">
+        <jar destfile="${dist.dir}/HeroForge-temp.jar" duplicate="preserve">
+            <zipfileset src="${dist.jar}" excludes="META-INF/MANIFEST.MF"/>
+            <zipfileset src="lib/flatlaf-3.7.2.jar" excludes="META-INF/MANIFEST.MF,META-INF/*.SF,META-INF/*.DSA,META-INF/*.RSA"/>
+            <zipfileset src="lib/sqlite-jdbc-3.54.1.0.jar" excludes="META-INF/MANIFEST.MF,META-INF/*.SF,META-INF/*.DSA,META-INF/*.RSA"/>
+            <manifest>
+                <attribute name="Main-Class" value="${main.class}"/>
+                <attribute name="Multi-Release" value="true"/>
+            </manifest>
+        </jar>
+        <move file="${dist.dir}/HeroForge-temp.jar" tofile="${dist.jar}" overwrite="true"/>
+        <delete dir="${dist.dir}/lib"/>
+        <delete file="${dist.dir}/README.TXT"/>
+    </target>
 </project>
