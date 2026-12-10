@@ -11,7 +11,6 @@ import javax.swing.BoxLayout;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import es.izquierdofp.heroforge.modelo.PersonajeTableModel;
-import es.izquierdofp.heroforge.datos.DatabaseManager;
 import es.izquierdofp.heroforge.dao.HabilidadDAO;
 import es.izquierdofp.heroforge.dao.InventarioDAO;
 import es.izquierdofp.heroforge.dao.ObjetoDAO;
@@ -836,17 +835,6 @@ private void exportarCsv() {
         eliminarSeleccion();
     }//GEN-LAST:event_botonBorrarPersonajeActionPerformed
 
-    /**
-     * @param args the command line arguments
-     */
-    public static void main(String args[]) {
-        FlatLightLaf.setup();
-
-        DatabaseManager.inicializar();
-
-        /* Create and display the form */
-        java.awt.EventQueue.invokeLater(() -> new VentanaPrincipal().setVisible(true));
-    }
     private void configurarBotonesPersonaje() {
     
     jPanel2.removeAll();
